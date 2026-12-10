@@ -1,0 +1,91 @@
+@extends('layouts.dashboard')
+
+@section('content')
+<div class="row">
+    <div class="col-sm-12">
+        <form action="{{ route('soal.save') }}" method="post" enctype="multipart/form-data" id="formsoal">
+            @csrf
+            <input type="hidden" name="method" value="add">
+            <div class="box">
+                <div class="box-header with-border">
+                    <h3 class="box-title">{{ $subjudul }}</h3>
+                    <div class="box-tools pull-right">
+                        <button type="button" class="btn btn-box-tool" data-widget="collapse"><i class="fa fa-minus"></i></button>
+                    </div>
+                </div>
+                <div class="box-body">
+                    <div class="row">
+                        <div class="col-sm-8 col-sm-offset-2">
+                            <div class="form-group col-sm-12">
+                                <label>Guru (Mata Pelajaran)</label>
+                                @if ($user->isAdmin())
+                                    <select name="dosen_id" required="required" id="dosen_id" class="select2 form-group" style="width:100% !important">
+                                        <option value="" disabled selected>Pilih Guru</option>
+                                        @foreach ($dosen as $d)
+                                            <option value="{{ $d->id_dosen }}:{{ $d->matkul_id }}">{{ $d->nama_dosen }} ({{ $d->nama_matkul }})</option>
+                                        @endforeach
+                                    </select>
+                                    <small class="help-block" style="color: #dc3545">@error('dosen_id') {{ $message }} @enderror</small>
+                                @else
+                                    <input type="hidden" name="dosen_id" value="{{ $dosen->id_dosen ?? '' }}">
+                                    <input type="hidden" name="matkul_id" value="{{ $dosen->matkul_id ?? '' }}">
+                                    <input type="text" readonly="readonly" class="form-control" value="{{ ($dosen->nama_dosen ?? '') . ' (' . ($dosen->nama_matkul ?? '') . ')' }}">
+                                @endif
+                            </div>
+
+                            <div class="col-sm-12">
+                                <label for="soal" class="control-label">Soal</label>
+                                <div class="form-group">
+                                    <input type="file" name="file_soal" class="form-control">
+                                    <small class="help-block" style="color: #dc3545">@error('file_soal') {{ $message }} @enderror</small>
+                                </div>
+                                <div class="form-group">
+                                    <textarea name="soal" id="soal" class="form-control ckeditor">{{ old('soal') }}</textarea>
+                                    <small class="help-block" style="color: #dc3545">@error('soal') {{ $message }} @enderror</small>
+                                </div>
+                            </div>
+
+                            @foreach (['a', 'b', 'c', 'd', 'e'] as $abj)
+                                @php $ABJ = strtoupper($abj); @endphp
+                                <div class="col-sm-12">
+                                    <label for="file_{{ $abj }}">Jawaban {{ $ABJ }}</label>
+                                    <div class="form-group">
+                                        <input type="file" name="file_{{ $abj }}" class="form-control">
+                                        <small class="help-block" style="color: #dc3545">@error('file_' . $abj) {{ $message }} @enderror</small>
+                                    </div>
+                                    <div class="form-group">
+                                        <textarea name="jawaban_{{ $abj }}" id="jawaban_{{ $abj }}" class="form-control ckeditor">{{ old('jawaban_' . $abj) }}</textarea>
+                                        <small class="help-block" style="color: #dc3545">@error('jawaban_' . $abj) {{ $message }} @enderror</small>
+                                    </div>
+                                </div>
+                            @endforeach
+
+                            <div class="form-group col-sm-12">
+                                <label for="jawaban" class="control-label">Kunci Jawaban</label>
+                                <select required="required" name="jawaban" id="jawaban" class="form-control select2" style="width:100%!important">
+                                    <option value="" disabled selected>Pilih Kunci Jawaban</option>
+                                    <option value="A">A</option>
+                                    <option value="B">B</option>
+                                    <option value="C">C</option>
+                                    <option value="D">D</option>
+                                    <option value="E">E</option>
+                                </select>
+                                <small class="help-block" style="color: #dc3545">@error('jawaban') {{ $message }} @enderror</small>
+                            </div>
+                            <div class="form-group col-sm-12">
+                                <label for="bobot" class="control-label">Bobot Soal</label>
+                                <input required="required" value="{{ old('bobot', 1) }}" type="number" name="bobot" placeholder="Bobot Soal" id="bobot" class="form-control">
+                                <small class="help-block" style="color: #dc3545">@error('bobot') {{ $message }} @enderror</small>
+                            </div>
+                            <div class="form-group pull-right">
+                                <a href="{{ route('soal.index') }}" class="btn btn-flat btn-default"><i class="fa fa-arrow-left"></i> Batal</a>
+                                <button type="submit" id="submit" class="btn btn-flat bg-purple"><i class="fa fa-save"></i> Simpan</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+@endsection

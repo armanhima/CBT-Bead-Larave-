@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Models\HasilUjian;
+use App\Models\KelasDosen;
+use App\Models\Mahasiswa;
+use App\Models\Ujian;
+use App\Services\UjianService;
+use Closure;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
+use Symfony\Component\HttpFoundation\Response;
+
+class EnsureExamSession
+{
+    public function __construct(protected UjianService $ujianService)
+    {
+    }
+
+    /**
+     * Protect exam sheet and submission endpoints for active student sessions.
+     */
+    public function handle(Request $request, Closure $next): Response
+    {
+        $user = $request->user();
+        $mahasiswa = $user ? Mahasiswa::with('kelas.jurusan')->where('nim', $user->username)->first() : null;
+
+        if (! $mahasiswa) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json(['status' => false, 'msg' => 'Data mahasiswa tidak ditemukan.'], 403);
+            }
+
+            return redirect()->route('ujian.list')->with('error', 'Data mahasiswa tidak ditemukan.');
+        }
+
+        $request->attributes->set('current_mahasiswa', $mahasiswa);
+
+        if ($request->isMethod('get')) {
+            $key = (string) $request->query('key', '');
+            if ($key === '') {
+                return redirect()->route('ujian.list');
+            }
+
+            try {
+                $ujianId = (int) Crypt::decryptString(rawurldecode($key));
+            } catch (DecryptException) {
+                return redirect()->route('ujian.list');
+            }
+
+            $ujian = Ujian::with(['dosen', 'matkul'])->find($ujianId);
+            if (! $ujian || $ujian->status_ujian !== '1') {
+                return redirect()->route('ujian.list');
+            }
+
+            $diampu = KelasDosen::where('dosen_id', $ujian->dosen_id)
+                ->where('kelas_id', $mahasiswa->kelas_id)
+                ->exists();
+
+            if (! $diampu) {
+                abort(403, 'Ujian ini tidak tersedia untuk kelas Anda.');
+            }
+
+            $hasil = HasilUjian::where('ujian_id', $ujianId)
+                ->where('mahasiswa_id', $mahasiswa->id_mahasiswa)
+                ->first();
+
+            if (! $hasil) {
+                $now = time();
+                $mulai = strtotime($ujian->tgl_mulai);
+                $terlambat = strtotime($ujian->terlambat);
+
+                if (! $request->session()->get("exam_token_verified_{$ujianId}") || $now < $mulai || $now >= $terlambat) {
+                    return redirect()->route('ujian.token', ['id' => $ujianId]);
+                }
+            } else {
+                if ($hasil->status !== 'Y' || $this->ujianService->waktuHabis($hasil)) {
+                    if ($hasil->status === 'Y') {
+                        $this->ujianService->selesaikanUjian($hasil->id);
+                    }
+
+                    return redirect()->route('ujian.list');
+                }
+            }
+
+            $request->attributes->set('current_ujian', $ujian);
+            $request->attributes->set('current_hasil_ujian', $hasil);
+
+            return $next($request);
+        }
+
+        // POST endpoints (simpan_satu / simpan_akhir)
+        $encryptedId = (string) $request->input('id', '');
+        if ($encryptedId === '') {
+            return response()->json(['status' => false, 'msg' => 'Data ujian tidak ditemukan']);
+        }
+
+        try {
+            $tesId = (int) Crypt::decryptString($encryptedId);
+        } catch (DecryptException) {
+            return response()->json(['status' => false, 'msg' => 'Data ujian tidak ditemukan']);
+        }
+
+        $tes = HasilUjian::find($tesId);
+        if (! $tes || (int) $tes->mahasiswa_id !== (int) $mahasiswa->id_mahasiswa) {
+            return response()->json(['status' => false, 'msg' => 'Data ujian tidak ditemukan']);
+        }
+
+        $request->attributes->set('current_tes', $tes);
+
+        return $next($request);
+    }
+}

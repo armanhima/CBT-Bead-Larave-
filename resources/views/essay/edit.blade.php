@@ -1,0 +1,70 @@
+@extends('layouts.dashboard')
+
+@section('content')
+<div class="row">
+    <div class="col-sm-12">
+        <form action="{{ route('soalessay.save') }}" method="post" enctype="multipart/form-data" id="formsoal">
+            @csrf
+            <input type="hidden" name="method" value="edit">
+            <input type="hidden" name="id_soal_essay" value="{{ $soal->id_soal_essay }}">
+            <div class="box">
+                <div class="box-header with-border">
+                    <h3 class="box-title">{{ $subjudul }}</h3>
+                    <div class="box-tools pull-right">
+                        <button type="button" class="btn btn-box-tool" data-widget="collapse"><i class="fa fa-minus"></i></button>
+                    </div>
+                </div>
+                <div class="box-body">
+                    <div class="row">
+                        <div class="col-sm-8 col-sm-offset-2">
+                            <div class="row">
+                                <div class="form-group col-sm-12">
+                                    <label for="dosen_id" class="control-label">Dosen (Mata Kuliah)</label>
+                                    @if ($user->isAdmin())
+                                        @php $sdm = $soal->dosen_id . ':' . $soal->matkul_id; @endphp
+                                        <select required="required" name="dosen_id" id="dosen_id" class="select2 form-group" style="width:100% !important">
+                                            <option value="" disabled selected>Pilih Dosen</option>
+                                            @foreach ($dosen as $d)
+                                                @php $dm = $d->id_dosen . ':' . $d->matkul_id; @endphp
+                                                <option {{ $sdm === $dm ? 'selected' : '' }} value="{{ $dm }}">{{ $d->nama_dosen }} ({{ $d->nama_matkul }})</option>
+                                            @endforeach
+                                        </select>
+                                        <small class="help-block" style="color: #dc3545">@error('dosen_id') {{ $message }} @enderror</small>
+                                    @else
+                                        <input type="hidden" name="dosen_id" value="{{ $dosen->id_dosen ?? '' }}">
+                                        <input type="hidden" name="matkul_id" value="{{ $dosen->matkul_id ?? '' }}">
+                                        <input type="text" readonly="readonly" class="form-control" value="{{ ($dosen->nama_dosen ?? '') . ' (' . ($dosen->nama_matkul ?? '') . ')' }}">
+                                    @endif
+                                </div>
+
+                                <div class="col-sm-12">
+                                    <label for="soal" class="control-label text-center">Soal</label>
+                                    <div class="row">
+                                        <div class="form-group col-sm-3">
+                                            <input type="file" name="file_soal" class="form-control">
+                                            <small class="help-block" style="color: #dc3545">@error('file_soal') {{ $message }} @enderror</small>
+                                            @if (! empty($soal->file_essay))
+                                                {!! tampil_media('uploads/soalessay/' . $soal->file_essay) !!}
+                                            @endif
+                                        </div>
+                                        <div class="form-group col-sm-9">
+                                            <textarea name="soal" id="soal" class="form-control ckeditor">{{ old('soal', $soal->essay_soal) }}</textarea>
+                                            <small class="help-block" style="color: #dc3545">@error('soal') {{ $message }} @enderror</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-sm-12">
+                                    <div class="form-group pull-right">
+                                        <a href="{{ route('soalessay.index') }}" class="btn btn-flat btn-default"><i class="fa fa-arrow-left"></i> Batal</a>
+                                        <button type="submit" id="submit" class="btn btn-flat bg-purple"><i class="fa fa-save"></i> Simpan</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+@endsection

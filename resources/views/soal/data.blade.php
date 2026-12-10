@@ -1,0 +1,100 @@
+@extends('layouts.dashboard')
+
+@section('content')
+<div class="box">
+    <div class="box-header with-border">
+        <h3 class="box-title">{{ $subjudul }}</h3>
+        <div class="box-tools pull-right">
+            <button type="button" class="btn btn-box-tool" data-widget="collapse"><i class="fa fa-minus"></i></button>
+        </div>
+    </div>
+    <div class="box-body">
+        <div class="row">
+            <div class="col-sm-4">
+                <button type="button" onclick="bulk_delete()" class="btn btn-flat btn-sm bg-red"><i class="fa fa-trash"></i> Bulk Delete</button>
+            </div>
+            <div class="form-group col-sm-4 text-center">
+                @if ($user->isAdmin())
+                    <select id="matkul_filter" class="form-control select2" style="width:100% !important">
+                        <option value="all">Semua Matpel</option>
+                        @foreach ($matkul as $m)
+                            <option value="{{ $m->id_matkul }}">{{ $m->nama_matkul }}</option>
+                        @endforeach
+                    </select>
+                @endif
+                @if ($user->isDosen())
+                    <input id="matkul_id" value="{{ $matkul->nama_matkul ?? '' }}" type="text" readonly="readonly" class="form-control">
+                @endif
+            </div>
+            <div class="col-sm-4">
+                <div class="pull-right">
+                    <a href="{{ route('soal.import') }}" class="btn btn-sm btn-flat btn-success"><i class="fa fa-upload"></i> Import</a>
+                    <a href="{{ route('soal.add') }}" class="btn bg-purple btn-flat btn-sm"><i class="fa fa-plus"></i> Buat Soal</a>
+                    <a href="{{ route('soal.uploadgambar') }}" class="btn bg-purple btn-flat btn-sm"><i class="fa fa-plus"></i> Gambar</a>
+                    <button type="button" onclick="reload_ajax()" class="btn btn-flat btn-sm bg-maroon"><i class="fa fa-refresh"></i> Reload</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <form action="{{ route('soal.delete') }}" method="post" id="bulk">
+        @csrf
+        <div class="table-responsive px-4 pb-3" style="border: 0">
+            <table id="soal" class="w-100 table table-striped table-bordered table-hover">
+                <thead>
+                    <tr>
+                        <th class="text-center">
+                            <input type="checkbox" class="select_all">
+                        </th>
+                        <th width="25">No.</th>
+                        <th>Nama Ujian</th>
+                        <th>Mapel</th>
+                        <th>Tanggal</th>
+                        <th class="text-center">Aksi</th>
+                    </tr>
+                </thead>
+                <tfoot>
+                    <tr>
+                        <th class="text-center">
+                            <input type="checkbox" class="select_all">
+                        </th>
+                        <th width="25">No.</th>
+                        <th>Nama Ujian</th>
+                        <th>Mapel</th>
+                        <th>Tanggal</th>
+                        <th class="text-center">Aksi</th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </form>
+</div>
+@endsection
+
+@push('scripts')
+<script src="{{ asset('assets/dist/js/app/soal/data.js') }}"></script>
+
+@if ($user->isAdmin())
+<script type="text/javascript">
+    $(document).ready(function() {
+        $('#matkul_filter').on('change', function() {
+            let id_matkul = $(this).val();
+            let src = '{{ url("soal/data") }}';
+            let url = id_matkul !== 'all' ? src + '/' + id_matkul : src;
+            table.ajax.url(url).load();
+        });
+    });
+</script>
+@endif
+
+@if ($user->isDosen() && $matkul)
+<script type="text/javascript">
+    $(document).ready(function() {
+        let id_matkul = '{{ $matkul->matkul_id }}';
+        let id_dosen = '{{ $matkul->id_dosen }}';
+        let src = '{{ url("soal/data") }}';
+        let url = src + '/' + id_matkul + '/' + id_dosen;
+        table.ajax.url(url).load();
+    });
+</script>
+@endif
+@endpush
