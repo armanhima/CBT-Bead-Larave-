@@ -61,11 +61,10 @@ class DataTableService
                 $dir = strtolower((string) ($order['dir'] ?? 'asc')) === 'desc' ? 'desc' : 'asc';
                 $colData = $columns[$colIdx]['data'] ?? null;
 
-                if (is_string($colData) && $colData !== '') {
-                    $orderCol = $columnMap[$colData] ?? $colData;
-                    if (! array_key_exists($colData, $computedColumns) || isset($columnMap[$colData])) {
-                        $filteredQuery->orderByRaw("{$orderCol} {$dir}");
-                    }
+                // Hanya kolom yang terdaftar di $columnMap; nama kolom dari request tidak pernah
+                // masuk ke SQL mentah (mencegah SQL injection lewat columns[i][data]).
+                if (is_string($colData) && isset($columnMap[$colData])) {
+                    $filteredQuery->orderByRaw("{$columnMap[$colData]} {$dir}");
                 }
             }
         }
@@ -98,13 +97,11 @@ class DataTableService
         }
 
         $sub = clone $query;
-        $connection = $sub->getConnection();
-        $sql = $sub->toSql();
-        $bindings = $sub->getBindings();
 
-        return (int) $connection->table(DB::raw("({$sql}) as dt_count_table"))
-            ->mergeBindings($sub)
-            ->setBindings($bindings, 'from')
+        // fromSub membawa binding subquery tepat satu kali (sebelumnya binding terpasang dua kali
+        // sehingga query ber-GROUP BY dengan filter gagal "Invalid parameter number").
+        return (int) $sub->getConnection()->query()
+            ->fromSub($sub, 'dt_count_table')
             ->count();
     }
 
