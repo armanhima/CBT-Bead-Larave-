@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\MilikDosen;
 use App\Models\Dosen;
 use App\Models\Matkul;
 use App\Models\SoalEssay;
@@ -16,6 +17,8 @@ use Illuminate\View\View;
 
 class SoalEssayController extends Controller
 {
+    use MilikDosen;
+
     public function __construct(
         protected DataTableService $dataTables,
         protected ImportService $importService,
@@ -55,6 +58,7 @@ class SoalEssayController extends Controller
         } elseif ($id !== null && $dosen !== null && $dosen !== 'null') {
             $query->where('a.dosen_id', $dosen);
         }
+        $this->batasiMilikDosen($request, $query, 'a.dosen_id');
 
         return $this->dataTables->make($request, $query, [
             'id_soal_essay' => 'a.id_soal_essay',
@@ -82,23 +86,28 @@ class SoalEssayController extends Controller
 
     public function detail(Request $request, int $id): View
     {
+        $soal = SoalEssay::findOrFail($id);
+        $this->wajibMilikDosen($request, $soal);
+
         return view('essay.detail', [
             'user' => $request->user(),
             'judul' => 'Soal Essay',
             'subjudul' => 'Edit Soal Essay',
-            'soal' => SoalEssay::findOrFail($id),
+            'soal' => $soal,
         ]);
     }
 
     public function edit(Request $request, int $id): View
     {
         $user = $request->user();
+        $soal = SoalEssay::findOrFail($id);
+        $this->wajibMilikDosen($request, $soal);
 
         return view('essay.edit', [
             'user' => $user,
             'judul' => 'Soal Essay',
             'subjudul' => 'Edit Soal Essay',
-            'soal' => SoalEssay::findOrFail($id),
+            'soal' => $soal,
             'dosen' => $user->isAdmin()
                 ? $this->getAllDosen()
                 : $this->getMatkulDosen($user->username),
@@ -126,6 +135,9 @@ class SoalEssayController extends Controller
         $existing = $method === 'edit'
             ? SoalEssay::findOrFail((int) $request->input('id_soal_essay'))
             : null;
+        if ($existing) {
+            $this->wajibMilikDosen($request, $existing);
+        }
 
         if ($request->hasFile('file_soal')) {
             $file = $request->file('file_soal');
@@ -147,8 +159,10 @@ class SoalEssayController extends Controller
             $data['dosen_id'] = (int) $pecah[0];
             $data['matkul_id'] = (int) end($pecah);
         } else {
-            $data['dosen_id'] = (int) $validated['dosen_id'];
-            $data['matkul_id'] = (int) $request->input('matkul_id');
+            // Dosen hanya bisa menyimpan soal atas namanya sendiri
+            $dosen = $this->wajibDosenLogin($request);
+            $data['dosen_id'] = $dosen->id_dosen;
+            $data['matkul_id'] = $dosen->matkul_id;
         }
 
         if ($method === 'add') {
@@ -234,11 +248,14 @@ class SoalEssayController extends Controller
             return redirect()->route('soalessay.import');
         }
 
+        // Dosen hanya bisa mengimpor soal atas namanya sendiri; admin mengikuti kolom di file
+        $dosenLogin = $request->user()->isAdmin() ? null : $this->wajibDosenLogin($request);
+
         $data = [];
         foreach ($input as $d) {
             $data[] = [
-                'dosen_id' => $d->dosen_id,
-                'matkul_id' => $d->matkul_id,
+                'dosen_id' => $dosenLogin->id_dosen ?? $d->dosen_id,
+                'matkul_id' => $dosenLogin->matkul_id ?? $d->matkul_id,
                 'file_essay' => '',
                 'tipe_file_essay' => '',
                 'essay_soal' => $d->essay_soal,
@@ -262,18 +279,18 @@ class SoalEssayController extends Controller
         }
 
         $path = public_path('uploads/soalessay') . DIRECTORY_SEPARATOR;
-        $soals = SoalEssay::whereIn('id_soal_essay', $checked)->get();
+        $soals = $this->batasiMilikDosen($request, SoalEssay::whereIn('id_soal_essay', $checked))->get();
         foreach ($soals as $soal) {
             if (! empty($soal->file_essay) && is_file($path . $soal->file_essay)) {
                 @unlink($path . $soal->file_essay);
             }
         }
 
-        $deleted = SoalEssay::whereIn('id_soal_essay', $checked)->delete();
+        $deleted = SoalEssay::whereIn('id_soal_essay', $soals->pluck('id_soal_essay'))->delete();
 
         return response()->json([
             'status' => $deleted > 0,
-            'total' => count($checked),
+            'total' => $deleted,
         ]);
     }
 

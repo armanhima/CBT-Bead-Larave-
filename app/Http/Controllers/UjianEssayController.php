@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\MilikDosen;
 use App\Http\Requests\Ujian\SaveUjianEssayRequest;
 use App\Models\Dosen;
 use App\Models\HasilUjianEssay;
@@ -20,6 +21,8 @@ use Illuminate\View\View;
 
 class UjianEssayController extends Controller
 {
+    use MilikDosen;
+
     public function __construct(
         protected DataTableService $dataTables,
         protected UjianService $ujianService,
@@ -55,6 +58,7 @@ class UjianEssayController extends Controller
         if ($id !== null) {
             $query->where('a.dosen_id', $id);
         }
+        $this->batasiMilikDosen($request, $query, 'a.dosen_id');
 
         return $this->dataTables->make($request, $query, [
             'id_ujian_essay' => 'a.id_ujian_essay',
@@ -82,6 +86,7 @@ class UjianEssayController extends Controller
 
     public function edit(Request $request, int $id): View
     {
+        $this->wajibMilikDosen($request, UjianEssay::find($id));
         $user = $request->user();
 
         return view('ujianessay.edit', [
@@ -109,12 +114,15 @@ class UjianEssayController extends Controller
         ];
 
         if ($method === 'add') {
-            $input['dosen_id'] = (int) $request->input('dosen_id');
-            $input['matkul_id'] = (int) $request->input('matkul_id');
+            // Ujian selalu dibuat atas nama dosen yang login
+            $dosen = $this->wajibDosenLogin($request);
+            $input['dosen_id'] = $dosen->id_dosen;
+            $input['matkul_id'] = $dosen->matkul_id;
             $input['token_essay'] = strtoupper(Str::random(5));
             $action = (bool) UjianEssay::create($input);
         } else {
             $ujian = UjianEssay::findOrFail((int) $request->input('id_ujian_essay'));
+            $this->wajibMilikDosen($request, $ujian);
             $action = $ujian->update($input);
         }
 
@@ -128,11 +136,11 @@ class UjianEssayController extends Controller
             return response()->json(['status' => false]);
         }
 
-        $deleted = UjianEssay::whereIn('id_ujian_essay', $checked)->delete();
+        $deleted = $this->batasiMilikDosen($request, UjianEssay::whereIn('id_ujian_essay', $checked))->delete();
 
         return response()->json([
             'status' => $deleted > 0,
-            'total' => count($checked),
+            'total' => $deleted,
         ]);
     }
 
