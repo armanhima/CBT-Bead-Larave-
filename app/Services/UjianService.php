@@ -2,10 +2,12 @@
 
 namespace App\Services;
 
+use App\Models\Dosen;
 use App\Models\HasilUjian;
 use App\Models\Soal;
 use App\Models\SoalEssay;
 use App\Models\Ujian;
+use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -16,6 +18,74 @@ class UjianService
     public function waktuHabis(HasilUjian $tes): bool
     {
         return time() > strtotime($tes->tgl_selesai) + self::TOLERANSI_DETIK;
+    }
+
+    /**
+     * Apakah ujian PG ini ditujukan untuk kelas tersebut (guru pembuatnya mengajar kelas itu).
+     */
+    public function ujianUntukKelas(int $ujianId, int $kelasId): bool
+    {
+        return DB::table('m_ujian as a')
+            ->join('kelas_dosen as c', 'a.dosen_id', '=', 'c.dosen_id')
+            ->where('a.id_ujian', $ujianId)
+            ->where('c.kelas_id', $kelasId)
+            ->exists();
+    }
+
+    public function ujianEssayUntukKelas(int $ujianId, int $kelasId): bool
+    {
+        return DB::table('m_ujian_essay as a')
+            ->join('kelas_dosen as c', 'a.dosen_id', '=', 'c.dosen_id')
+            ->where('a.id_ujian_essay', $ujianId)
+            ->where('c.kelas_id', $kelasId)
+            ->exists();
+    }
+
+    /**
+     * Alasan ujian belum/tidak bisa dimulai saat ini, atau null bila bisa dimulai.
+     * $toleransi: kelonggaran detik setelah batas terlambat (jeda antara cek token dan buka soal).
+     */
+    public function alasanTidakBisaMulai(object $ujian, int $toleransi = 0): ?string
+    {
+        if ((string) $ujian->status_ujian !== '1') {
+            return 'Ujian sedang dinonaktifkan.';
+        }
+        if (time() < strtotime($ujian->tgl_mulai)) {
+            return 'Ujian belum dimulai.';
+        }
+        if (time() > strtotime($ujian->terlambat) + $toleransi) {
+            return 'Batas waktu memulai ujian sudah lewat.';
+        }
+
+        return null;
+    }
+
+    /**
+     * Membuat record hasil ujian. INSERT IGNORE: bila dua request bersamaan (klik ganda),
+     * unique key (ujian_id, mahasiswa_id) membuat hanya satu record yang tersimpan.
+     *
+     * @param  array<string, mixed>  $input
+     */
+    public function buatHasilUjian(array $input): void
+    {
+        HasilUjian::query()->insertOrIgnore($input);
+    }
+
+    /**
+     * Admin boleh mengakses semua ujian; dosen hanya ujian miliknya sendiri.
+     */
+    public function bolehAksesUjian(User $user, ?object $ujian): bool
+    {
+        if (! $ujian) {
+            return false;
+        }
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        $dosen = Dosen::where('nip', $user->username)->first();
+
+        return $dosen !== null && (int) $ujian->dosen_id === (int) $dosen->id_dosen;
     }
 
     /**

@@ -143,7 +143,7 @@ function hapus(id) {
         confirmButtonText: "Hapus!"
     }).then(result => {
         if (result.value) {
-            $.getJSON(base_url + "users/delete/" + id, function(data) {
+            $.post(base_url + "users/delete/" + id, function(data) {
                 Swal({
                     title: data.status ? "Berhasil" : "Gagal",
                     text: data.status

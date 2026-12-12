@@ -145,8 +145,14 @@ class UjianController extends Controller
         ]);
     }
 
-    public function refreshToken(int $id): JsonResponse
+    public function refreshToken(Request $request, int $id): JsonResponse
     {
+        $ujian = Ujian::find($id);
+        $dosen = Dosen::where('nip', $request->user()->username)->first();
+        if (! $ujian || ! $dosen || (int) $ujian->dosen_id !== (int) $dosen->id_dosen) {
+            return response()->json(['status' => false, 'msg' => 'Ujian ini bukan milik Anda']);
+        }
+
         $token = strtoupper(Str::random(5));
         $updated = Ujian::where('id_ujian', $id)->update(['token' => $token]);
 
@@ -214,43 +220,59 @@ class UjianController extends Controller
     public function token(Request $request, int $id): View
     {
         $user = $request->user();
+        $mhs = $this->getMahasiswa($user->username);
+        $this->wajibUjianKelas($mhs, $id);
 
+        // Kunci lembar soal tidak ditulis di halaman ini; baru diberikan oleh cekToken bila token benar.
         return view('ujian.token', [
             'user' => $user,
             'judul' => 'Ujian',
             'subjudul' => 'Token Ujian',
-            'mhs' => $this->getMahasiswa($user->username),
+            'mhs' => $mhs,
             'ujian' => $this->getUjianById($id),
-            'encrypted_id' => urlencode(Crypt::encryptString((string) $id)),
         ]);
     }
 
+    /**
+     * Memeriksa token. Bila benar, izin mulai dicatat di session dan kunci lembar soal
+     * baru diberikan di sini.
+     */
     public function cekToken(Request $request): JsonResponse
     {
         $id = (int) $request->input('id_ujian');
         $token = (string) $request->input('token');
-        $ujian = Ujian::find($id);
+        $this->wajibUjianKelas($this->getMahasiswa($request->user()->username), $id);
+        $ujian = Ujian::findOrFail($id);
 
-        $valid = $ujian !== null && $token === $ujian->token;
-        if ($valid) {
-            $request->session()->put("exam_token_verified_{$id}", true);
+        $alasan = $this->ujianService->alasanTidakBisaMulai($ujian);
+        if ($alasan !== null) {
+            return response()->json(['status' => false, 'msg' => $alasan]);
+        }
+        if (! hash_equals((string) $ujian->token, $token)) {
+            return response()->json(['status' => false, 'msg' => 'Token Salah']);
         }
 
-        return response()->json(['status' => $valid]);
-    }
-
-    public function encrypt(Request $request): JsonResponse
-    {
-        $id = (string) $request->input('id');
+        $request->session()->put("exam_token_verified_{$id}", time());
 
         return response()->json([
-            'key' => urlencode(Crypt::encryptString($id)),
+            'status' => true,
+            'key' => urlencode(Crypt::encryptString((string) $id)),
         ]);
+    }
+
+    /**
+     * Ujian harus ada dan ditujukan untuk kelas siswa yang login.
+     */
+    private function wajibUjianKelas(?object $mhs, int $id): void
+    {
+        if (! $mhs || ! $this->ujianService->ujianUntukKelas($id, (int) $mhs->kelas_id)) {
+            abort(403, 'Ujian ini tidak tersedia untuk kelas Anda.');
+        }
     }
 
     public function lanjutkanUjian(Request $request): RedirectResponse
     {
-        $id = (string) $request->query('key');
+        $id = (string) (int) $request->query('key');
         $key = urlencode(Crypt::encryptString($id));
 
         return redirect()->route('ujian.sheet', ['key' => $key]);
@@ -271,7 +293,9 @@ class UjianController extends Controller
             $listIdSoal = $soal->pluck('id_soal')->implode(',');
             $listJwSoal = $soal->map(fn ($d) => $d->id_soal . '::N')->implode(',');
 
-            HasilUjian::create([
+            $request->session()->forget("exam_token_verified_{$ujian->id_ujian}");
+
+            $this->ujianService->buatHasilUjian([
                 'ujian_id' => $ujian->id_ujian,
                 'mahasiswa_id' => $mhs->id_mahasiswa,
                 'list_soal' => $listIdSoal,
@@ -441,7 +465,7 @@ class UjianController extends Controller
 
     public function akumulasikan(Request $request): JsonResponse
     {
-        $tes = HasilUjian::find((int) $request->query('ujianid'));
+        $tes = HasilUjian::find((int) $request->input('ujianid'));
         if (! $tes) {
             return response()->json(['status' => false, 'msg' => 'Data ujian tidak ditemukan']);
         }

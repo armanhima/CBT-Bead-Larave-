@@ -6,6 +6,7 @@ use App\Http\Requests\Master\SaveMahasiswaRequest;
 use App\Models\Jurusan;
 use App\Models\Kelas;
 use App\Models\Mahasiswa;
+use App\Models\User;
 use App\Services\AuthService;
 use App\Services\DataTableService;
 use App\Services\ImportService;
@@ -129,28 +130,67 @@ class MahasiswaController extends Controller
 
     public function createUser(Request $request): JsonResponse
     {
-        $id = (int) $request->query('id');
-        $mhs = Mahasiswa::findOrFail($id);
+        $mhs = Mahasiswa::find((int) $request->input('id'));
+        if (! $mhs) {
+            return response()->json(['status' => false, 'msg' => 'Data siswa tidak ditemukan.']);
+        }
 
+        return response()->json($this->buatAkun($mhs, (string) $request->ip()));
+    }
+
+    /**
+     * Membuat akun untuk semua siswa yang belum punya akun.
+     */
+    public function buatSemuaAkun(Request $request): JsonResponse
+    {
+        set_time_limit(0);
+
+        $sudahAda = User::pluck('username')->flip();
+        $dibuat = 0;
+        $gagal = [];
+
+        foreach (Mahasiswa::cursor() as $mhs) {
+            if ($sudahAda->has($mhs->nim)) {
+                continue;
+            }
+            $hasil = $this->buatAkun($mhs, (string) $request->ip());
+            if ($hasil['status']) {
+                $dibuat++;
+            } else {
+                $gagal[] = $mhs->nim . ': ' . $hasil['msg'];
+            }
+        }
+
+        return response()->json([
+            'status' => true,
+            'msg' => $dibuat . ' akun dibuat.' . ($gagal ? ' Gagal: ' . implode('; ', $gagal) : ''),
+        ]);
+    }
+
+    /**
+     * Membuat akun login siswa. Password = NIS (sesuai pola yang dipakai sekolah).
+     *
+     * @return array{status: bool, msg: string}
+     */
+    private function buatAkun(Mahasiswa $mhs, string $ip): array
+    {
         $nama = explode(' ', trim($mhs->nama));
-        $firstName = $nama[0];
-        $lastName = end($nama);
 
         $result = $this->authService->createUserForMember(
             $mhs->nim,
             $mhs->nim,
             $mhs->email,
-            $firstName,
-            $lastName,
+            $nama[0],
+            end($nama),
             'mahasiswa',
-            (string) $request->ip(),
+            $ip,
         );
 
         if ($result['status']) {
-            $result['msg'] = 'User berhasil dibuat. NIM digunakan sebagai password pada saat login.';
+            $result['msg'] = 'User berhasil dibuat. NIS digunakan sebagai password pada saat login.';
         }
 
-        return response()->json($result);
+        return $result;
     }
 
     public function import(Request $request, ?array $importData = null): View

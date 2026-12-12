@@ -67,7 +67,8 @@ Route::middleware(['auth', 'active.user'])->group(function () {
             Route::get('/edit/{id}', [MahasiswaController::class, 'edit'])->name('edit');
             Route::post('/save', [MahasiswaController::class, 'save'])->name('save');
             Route::post('/delete', [MahasiswaController::class, 'delete'])->name('delete');
-            Route::get('/create_user', [MahasiswaController::class, 'createUser'])->name('create_user');
+            Route::post('/create_user', [MahasiswaController::class, 'createUser'])->name('create_user');
+            Route::post('/buat_semua_akun', [MahasiswaController::class, 'buatSemuaAkun'])->name('buat_semua_akun');
             Route::get('/import', [MahasiswaController::class, 'import'])->name('import');
             Route::post('/preview', [MahasiswaController::class, 'preview'])->name('preview');
             Route::post('/do_import', [MahasiswaController::class, 'doImport'])->name('do_import');
@@ -79,7 +80,7 @@ Route::middleware(['auth', 'active.user'])->group(function () {
     Route::middleware('role:spp,admin')->group(function () {
         Route::get('/users/listsiswa', [UsersController::class, 'listSiswa'])->name('users.listsiswa');
         Route::post('/users/datasiswa/{id?}', [UsersController::class, 'dataSiswa'])->name('users.datasiswa');
-        Route::get('/users/ubahstatus', [UsersController::class, 'ubahStatus'])->name('users.ubahstatus');
+        Route::post('/users/ubahstatus', [UsersController::class, 'ubahStatus'])->name('users.ubahstatus');
     });
 
     // Administrator Only Routes
@@ -91,7 +92,7 @@ Route::middleware(['auth', 'active.user'])->group(function () {
             Route::post('/edit_info', [UsersController::class, 'editInfo'])->name('edit_info');
             Route::post('/edit_status', [UsersController::class, 'editStatus'])->name('edit_status');
             Route::post('/edit_level', [UsersController::class, 'editLevel'])->name('edit_level');
-            Route::match(['get', 'delete'], '/delete/{id}', [UsersController::class, 'delete'])->name('delete');
+            Route::match(['post', 'delete'], '/delete/{id}', [UsersController::class, 'delete'])->name('delete');
         });
 
         // Kartu Peserta PDF
@@ -99,7 +100,7 @@ Route::middleware(['auth', 'active.user'])->group(function () {
 
         // Settings
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
-        Route::match(['get', 'post'], '/settings/truncate', [SettingsController::class, 'truncate'])->name('settings.truncate');
+        Route::post('/settings/truncate', [SettingsController::class, 'truncate'])->name('settings.truncate');
 
         // Master Program Keahlian (Jurusan)
         Route::prefix('jurusan')->name('jurusan.')->group(function () {
@@ -148,7 +149,7 @@ Route::middleware(['auth', 'active.user'])->group(function () {
             Route::get('/edit/{id}', [DosenController::class, 'edit'])->name('edit');
             Route::post('/save', [DosenController::class, 'save'])->name('save');
             Route::post('/delete', [DosenController::class, 'delete'])->name('delete');
-            Route::get('/create_user', [DosenController::class, 'createUser'])->name('create_user');
+            Route::post('/create_user', [DosenController::class, 'createUser'])->name('create_user');
             Route::get('/import', [DosenController::class, 'import'])->name('import');
             Route::post('/preview', [DosenController::class, 'preview'])->name('preview');
             Route::post('/do_import', [DosenController::class, 'doImport'])->name('do_import');
@@ -208,7 +209,7 @@ Route::middleware(['auth', 'active.user'])->group(function () {
             Route::post('/do_import', [SoalEssayController::class, 'doImport'])->name('do_import');
         });
 
-        Route::get('/ujian/akumulasikan', [UjianController::class, 'akumulasikan'])->name('ujian.akumulasikan');
+        Route::post('/ujian/akumulasikan', [UjianController::class, 'akumulasikan'])->name('ujian.akumulasikan');
 
         // Hasil Ujian (Admin & Dosen)
         Route::prefix('hasilujian')->name('hasilujian.')->group(function () {
@@ -218,7 +219,7 @@ Route::middleware(['auth', 'active.user'])->group(function () {
             Route::post('/NilaiMhs/{id}', [HasilUjianController::class, 'nilaiMhs'])->name('nilai_mhs');
             Route::get('/cetak_detail/{id}', [HasilUjianController::class, 'cetakDetail'])->name('cetak_detail');
             Route::get('/cetakexcel/{id}', [HasilUjianController::class, 'cetakExcel'])->name('cetak_excel');
-            Route::get('/resetujian', [HasilUjianController::class, 'resetUjian'])->name('reset');
+            Route::post('/resetujian', [HasilUjianController::class, 'resetUjian'])->name('reset');
             Route::get('/cektidakikut', [HasilUjianController::class, 'cekTidakIkut'])->name('tidak_ikut');
         });
     });
@@ -235,7 +236,7 @@ Route::middleware(['auth', 'active.user'])->group(function () {
             Route::get('/edit/{id}', [UjianController::class, 'edit'])->name('edit');
             Route::post('/save', [UjianController::class, 'save'])->name('save');
             Route::post('/delete', [UjianController::class, 'delete'])->name('delete');
-            Route::get('/refresh_token/{id}', [UjianController::class, 'refreshToken'])->name('refresh_token');
+            Route::post('/refresh_token/{id}', [UjianController::class, 'refreshToken'])->name('refresh_token');
         });
 
         Route::prefix('ujianessay')->name('ujianessay.')->group(function () {
@@ -245,7 +246,7 @@ Route::middleware(['auth', 'active.user'])->group(function () {
             Route::get('/edit/{id}', [UjianEssayController::class, 'edit'])->name('edit');
             Route::post('/save', [UjianEssayController::class, 'save'])->name('save');
             Route::post('/delete', [UjianEssayController::class, 'delete'])->name('delete');
-            Route::get('/refresh_token/{id}', [UjianEssayController::class, 'refreshToken'])->name('refresh_token');
+            Route::post('/refresh_token/{id}', [UjianEssayController::class, 'refreshToken'])->name('refresh_token');
         });
     });
 
@@ -256,7 +257,6 @@ Route::middleware(['auth', 'active.user'])->group(function () {
             Route::post('/list_json', [UjianController::class, 'listJson'])->name('list_json');
             Route::get('/token/{id}', [UjianController::class, 'token'])->name('token');
             Route::post('/cektoken', [UjianController::class, 'cekToken'])->name('cektoken');
-            Route::post('/encrypt', [UjianController::class, 'encrypt'])->name('encrypt');
             Route::get('/lanjutkanujian', [UjianController::class, 'lanjutkanUjian'])->name('lanjutkan');
 
             Route::middleware('exam.session')->group(function () {

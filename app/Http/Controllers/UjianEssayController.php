@@ -8,6 +8,7 @@ use App\Models\HasilUjianEssay;
 use App\Models\SoalEssay;
 use App\Models\UjianEssay;
 use App\Services\DataTableService;
+use App\Services\UjianService;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -19,8 +20,10 @@ use Illuminate\View\View;
 
 class UjianEssayController extends Controller
 {
-    public function __construct(protected DataTableService $dataTables)
-    {
+    public function __construct(
+        protected DataTableService $dataTables,
+        protected UjianService $ujianService,
+    ) {
     }
 
     public function master(Request $request): View
@@ -133,8 +136,14 @@ class UjianEssayController extends Controller
         ]);
     }
 
-    public function refreshToken(int $id): JsonResponse
+    public function refreshToken(Request $request, int $id): JsonResponse
     {
+        $ujian = UjianEssay::find($id);
+        $dosen = Dosen::where('nip', $request->user()->username)->first();
+        if (! $ujian || ! $dosen || (int) $ujian->dosen_id !== (int) $dosen->id_dosen) {
+            return response()->json(['status' => false, 'msg' => 'Ujian ini bukan milik Anda']);
+        }
+
         $token = strtoupper(Str::random(5));
         $updated = UjianEssay::where('id_ujian_essay', $id)->update(['token_essay' => $token]);
 
@@ -195,14 +204,16 @@ class UjianEssayController extends Controller
     public function token(Request $request, int $id): View
     {
         $user = $request->user();
+        $mhs = $this->getMahasiswa($user->username);
+        $this->wajibUjianKelas($mhs, $id);
 
+        // Kunci lembar soal tidak ditulis di halaman ini; baru diberikan oleh cektoken bila token benar.
         return view('ujianessay.token', [
             'user' => $user,
             'judul' => 'Ujian Essay',
             'subjudul' => 'Token Ujian Essay',
-            'mhs' => $this->getMahasiswa($user->username),
+            'mhs' => $mhs,
             'ujian' => $this->getUjianById($id),
-            'encrypted_id' => urlencode(Crypt::encryptString((string) $id)),
         ]);
     }
 
@@ -210,11 +221,32 @@ class UjianEssayController extends Controller
     {
         $id = (int) $request->input('id_ujian');
         $token = (string) $request->input('token');
-        $ujian = UjianEssay::find($id);
+        $this->wajibUjianKelas($this->getMahasiswa($request->user()->username), $id);
+        $ujian = UjianEssay::findOrFail($id);
+
+        if (time() < strtotime($ujian->tgl_mulai_essay) || time() > strtotime($ujian->tgl_akhir_essay)) {
+            return response()->json(['status' => false, 'msg' => 'Di luar jadwal ujian.']);
+        }
+        if (! hash_equals((string) $ujian->token_essay, $token)) {
+            return response()->json(['status' => false, 'msg' => 'Token Salah']);
+        }
+
+        $request->session()->put("essay_token_verified_{$id}", time());
 
         return response()->json([
-            'status' => $ujian !== null && $token === $ujian->token_essay,
+            'status' => true,
+            'key' => urlencode(Crypt::encryptString((string) $id)),
         ]);
+    }
+
+    /**
+     * Ujian harus ada dan ditujukan untuk kelas siswa yang login.
+     */
+    private function wajibUjianKelas(?object $mhs, int $id): void
+    {
+        if (! $mhs || ! $this->ujianService->ujianEssayUntukKelas($id, (int) $mhs->kelas_id)) {
+            abort(403, 'Ujian ini tidak tersedia untuk kelas Anda.');
+        }
     }
 
     public function index(Request $request): View|RedirectResponse
@@ -237,6 +269,7 @@ class UjianEssayController extends Controller
         if (! $mhs || ! $ujian) {
             return redirect()->route('ujianessay.list');
         }
+        $this->wajibUjianKelas($mhs, $id);
 
         $soalQuery = SoalEssay::query()
             ->select('id_soal_essay', 'essay_soal', 'file_essay', 'tipe_file_essay')
@@ -256,6 +289,12 @@ class UjianEssayController extends Controller
             ->first();
 
         if (! $hUjian) {
+            // Memulai ujian baru wajib sudah lolos token
+            if (! $request->session()->has("essay_token_verified_{$id}")) {
+                return redirect()->route('ujianessay.token', ['id' => $id]);
+            }
+            $request->session()->forget("essay_token_verified_{$id}");
+
             $listIdSoal = $soal->pluck('id_soal_essay')->implode(',');
             HasilUjianEssay::create([
                 'ujian_id_essay' => $id,

@@ -75,6 +75,7 @@ class HasilUjianController extends Controller
 
     public function nilaiMhs(Request $request, int $id): JsonResponse
     {
+        $this->wajibAksesUjian($request, $id);
         $this->ujianService->finalisasiKedaluwarsa(['ujian_id' => $id]);
 
         $query = DB::table('mahasiswa as a')
@@ -116,6 +117,7 @@ class HasilUjianController extends Controller
 
     public function detail(Request $request, int $id): View
     {
+        $this->wajibAksesUjian($request, $id);
         $this->ujianService->finalisasiKedaluwarsa(['ujian_id' => $id]);
 
         return view('ujian.detail_hasil', [
@@ -133,8 +135,9 @@ class HasilUjianController extends Controller
         return redirect()->route('ujian.list');
     }
 
-    public function cetakDetail(int $id): Response
+    public function cetakDetail(Request $request, int $id): Response
     {
+        $this->wajibAksesUjian($request, $id);
         $this->ujianService->finalisasiKedaluwarsa(['ujian_id' => $id]);
         $ujian = $this->getUjianById($id);
         $nilai = $this->ujianService->getHasilUjianSummary($id);
@@ -258,8 +261,9 @@ class HasilUjianController extends Controller
         ]);
     }
 
-    public function cetakExcel(int $id): StreamedResponse
+    public function cetakExcel(Request $request, int $id): StreamedResponse
     {
+        $this->wajibAksesUjian($request, $id);
         $this->ujianService->finalisasiKedaluwarsa(['ujian_id' => $id]);
         $ujian = $this->getUjianById($id);
         $hasil = $this->getHasilUjianForPdf($id);
@@ -310,8 +314,9 @@ class HasilUjianController extends Controller
 
     public function resetUjian(Request $request): JsonResponse
     {
-        $siswaId = $request->query('siswa');
-        $ujianId = $request->query('ujian');
+        $siswaId = $request->input('siswa');
+        $ujianId = (int) $request->input('ujian');
+        $this->wajibAksesUjian($request, $ujianId);
 
         if (! $siswaId) {
             return response()->json(['status' => false]);
@@ -330,6 +335,7 @@ class HasilUjianController extends Controller
     public function cekTidakIkut(Request $request): View
     {
         $id = (int) $request->query('idujian');
+        $this->wajibAksesUjian($request, $id);
 
         return view('ujian.tidak_ikut', [
             'user' => $request->user(),
@@ -338,6 +344,16 @@ class HasilUjianController extends Controller
             'ujian' => $this->getUjianById($id),
             'data' => $this->ujianService->getSiswaTidakIkut($id),
         ]);
+    }
+
+    /**
+     * Admin boleh mengakses semua ujian; dosen hanya ujian miliknya sendiri.
+     */
+    private function wajibAksesUjian(Request $request, int $id): void
+    {
+        if (! $this->ujianService->bolehAksesUjian($request->user(), $this->getUjianById($id))) {
+            abort(403, 'Anda tidak memiliki hak untuk mengakses ujian ini.');
+        }
     }
 
     private function getUjianById(int $id): ?object

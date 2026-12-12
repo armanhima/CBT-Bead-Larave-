@@ -32,7 +32,7 @@
             }).then((result) => {
                 if(result.value){
                     $(this).attr('disabled', 'disabled').text('Proses...');
-                    var jqxhr = $.getJSON('{{ route("settings.truncate") }}', function(response){
+                    var jqxhr = $.post('{{ route("settings.truncate") }}', function(response){
                         if(response.status){
                             Swal({
                                 title: "Berhasil",

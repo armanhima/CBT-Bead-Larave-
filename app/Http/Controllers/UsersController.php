@@ -72,11 +72,15 @@ class UsersController extends Controller
     public function edit(Request $request, int $id): View
     {
         $authUser = $request->user();
-        if (! $authUser->isAdmin() && (int) $authUser->id !== $id) {
+        $targetUser = User::with('groups')->findOrFail($id);
+
+        // Admin: semua akun. SPP: akun siswa. Lainnya: hanya akun sendiri.
+        $boleh = $authUser->isAdmin()
+            || (int) $authUser->id === $id
+            || ($authUser->isSpp() && $targetUser->isMahasiswa());
+        if (! $boleh) {
             abort(403, 'Akses Terlarang');
         }
-
-        $targetUser = User::with('groups')->findOrFail($id);
 
         return view('users.edit', [
             'user' => $authUser,
@@ -220,9 +224,14 @@ class UsersController extends Controller
 
     public function ubahStatus(Request $request): JsonResponse
     {
-        $id = (int) $request->query('id');
-        $status = (int) $request->query('status');
+        $id = (int) $request->input('id');
+        $status = (int) $request->input('status');
         $newStatus = $status === 1 ? 0 : 1;
+
+        // SPP hanya mengatur status akun siswa
+        if (! $request->user()->isAdmin() && ! User::find($id)?->isMahasiswa()) {
+            return response()->json(['status' => false, 'msg' => 'Hanya akun siswa yang bisa diubah']);
+        }
 
         $updated = User::where('id', $id)->update(['active' => $newStatus]);
 
