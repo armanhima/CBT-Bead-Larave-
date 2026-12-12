@@ -38,8 +38,6 @@ Route::post('/auth/forgot_password', [AuthController::class, 'sendResetLink'])->
 Route::get('/auth/reset_password/{code}', [AuthController::class, 'resetPasswordForm'])->name('auth.reset_password');
 Route::post('/auth/reset_password/{code}', [AuthController::class, 'resetPasswordSubmit'])->name('auth.reset_password.submit');
 Route::get('/auth/activate/{id}/{code?}', [AuthController::class, 'activate'])->name('auth.activate');
-Route::get('/auth/daftar', [AuthController::class, 'daftar'])->name('auth.daftar');
-Route::post('/auth/register', [AuthController::class, 'register'])->name('auth.register');
 
 /*
 |--------------------------------------------------------------------------

@@ -4,8 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\Group;
-use App\Models\Kelas;
-use App\Models\Mahasiswa;
 use App\Models\User;
 use App\Services\AuthService;
 use Illuminate\Http\JsonResponse;
@@ -199,42 +197,5 @@ class AuthController extends Controller
 
         return redirect()->route('auth.forgot_password')
             ->with('message', 'Aktivasi akun gagal.');
-    }
-
-    public function daftar(): View|RedirectResponse
-    {
-        if (Auth::check()) {
-            return redirect()->route('dashboard');
-        }
-
-        return view('auth.register', [
-            'message' => session('message'),
-        ]);
-    }
-
-    public function register(Request $request): RedirectResponse
-    {
-        $validated = $request->validate([
-            'nim' => ['required', 'string', 'max:20', 'unique:mahasiswa,nim'],
-            'nama' => ['required', 'string', 'max:50'],
-            'email' => ['required', 'email', 'max:254', 'unique:mahasiswa,email'],
-            'jenis_kelamin' => ['required', 'in:L,P'],
-            'kelas_id' => ['nullable', 'integer', 'exists:kelas,id_kelas'],
-        ]);
-
-        $kelasId = $validated['kelas_id'] ?? Kelas::query()->value('id_kelas');
-        if (! $kelasId) {
-            return redirect()->route('auth.daftar')->with('message', 'Data kelas belum tersedia.');
-        }
-
-        Mahasiswa::create([
-            'nim' => $validated['nim'],
-            'email' => $validated['email'],
-            'nama' => $validated['nama'],
-            'jenis_kelamin' => $validated['jenis_kelamin'],
-            'kelas_id' => $kelasId,
-        ]);
-
-        return redirect()->route('home');
     }
 }
