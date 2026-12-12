@@ -47,6 +47,7 @@
                         <th width="25">No.</th>
                         <th>Guru</th>
                         <th>Mata Pelajaran</th>
+                        <th>Bab</th>
                         <th>Soal</th>
                         <th>Tanggal</th>
                         <th class="text-center">Aksi</th>
@@ -60,6 +61,7 @@
                         <th width="25">No.</th>
                         <th>Guru</th>
                         <th>Mata Pelajaran</th>
+                        <th>Bab</th>
                         <th>Soal</th>
                         <th>Tanggal</th>
                         <th class="text-center">Aksi</th>

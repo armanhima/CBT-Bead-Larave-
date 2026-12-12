@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Reader\Csv;
 use PhpOffice\PhpSpreadsheet\Reader\Xls;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
@@ -93,6 +94,30 @@ class ImportService
         }
 
         return $html;
+    }
+
+    /**
+     * Tambahkan kolom yang dicari dari judulnya di baris 1 (tidak bergantung posisi kolom),
+     * misal kolom "Bab". File lama tanpa kolom itu tetap bisa diimpor.
+     *
+     * @param  array<string, array{0: int, 1: string}>  $kolom
+     * @param  array<int, string>  $judul  nama judul yang diterima (huruf besar/kecil diabaikan)
+     * @return array<string, array{0: int, 1: string}>
+     */
+    public function tambahKolomBerjudul(Worksheet $sheet, array $kolom, string $field, array $judul): array
+    {
+        $dicari = array_map(fn ($j) => mb_strtolower(trim($j)), $judul);
+        $maksKolom = Coordinate::columnIndexFromString($sheet->getHighestDataColumn(1));
+
+        for ($c = 1; $c <= $maksKolom; $c++) {
+            $nilai = mb_strtolower(trim($this->selKeTeks($sheet->cellExists([$c, 1]) ? $sheet->getCell([$c, 1]) : null)));
+            if ($nilai !== '' && in_array($nilai, $dicari, true)) {
+                $kolom[$field] = [$c - 1, 'teks'];
+                break;
+            }
+        }
+
+        return $kolom;
     }
 
     /**

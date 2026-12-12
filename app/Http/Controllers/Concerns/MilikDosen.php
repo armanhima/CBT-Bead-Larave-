@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Concerns;
 
 use App\Models\Dosen;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Pembatasan data milik dosen: admin boleh semua, dosen hanya data dengan dosen_id miliknya.
@@ -36,6 +37,18 @@ trait MilikDosen
         if (! $dosen || (int) $row->dosen_id !== (int) $dosen->id_dosen) {
             abort(403, 'Data ini bukan milik Anda.');
         }
+    }
+
+    /**
+     * Nama bab yang sudah dipakai (untuk pilihan di form soal). Dosen: babnya sendiri; admin: semua.
+     *
+     * @return array<int, string>
+     */
+    protected function daftarBab(Request $request, string $tabel): array
+    {
+        $query = DB::table($tabel)->whereNotNull('bab')->where('bab', '!=', '');
+
+        return $this->batasiMilikDosen($request, $query)->distinct()->orderBy('bab')->pluck('bab')->all();
     }
 
     /**

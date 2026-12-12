@@ -91,6 +91,7 @@ class HasilUjianController extends Controller
                 'd.tgl_mulai',
                 'd.tgl_selesai',
                 'd.status',
+                'd.jml_buka_ulang',
                 'd.mahasiswa_id as idmahasiswa',
                 'd.ujian_id as idujian',
                 'd.list_jawaban'

@@ -56,6 +56,7 @@ $(document).ready(function() {
       },
       { data: "nama_dosen" },
       { data: "nama_matkul" },
+      { data: "bab", defaultContent: "-", render: function(data) { return data ? $("<span>").text(data).html() : "-"; } },
       { data: "essay_soal" },
       { data: "created_on" }
     ],
@@ -70,7 +71,7 @@ $(document).ready(function() {
         }
       },
       {
-        targets: 6,
+        targets: 7,
         data: "id_soal_essay",
         render: function(data, type, row, meta) {
             console.log(data);
@@ -85,7 +86,7 @@ $(document).ready(function() {
         }
       }
     ],
-    order: [[5, "desc"]],
+    order: [[6, "desc"]],
     rowId: function(a) {
       return a;
     },

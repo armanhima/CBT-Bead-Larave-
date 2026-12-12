@@ -43,12 +43,17 @@ $(document).ready(function () {
                 "targets": 6,
                 "data": {
                     "id_ujian_essay": "id_ujian_essay",
-                    "ada": "ada"
+                    "ada": "ada",
+                    "bisa_lanjut": "bisa_lanjut"
                 },
                 "render": function (data, type, row, meta) {
                     var btn;
                     if (data.ada > 0) {
-                        btn = `-`;
+                        // bisa_lanjut dihitung server (status berlangsung & waktu belum habis)
+                        btn = data.bisa_lanjut > 0
+                            ? `<a class="btn btn-xs btn-primary" href="${base_url}ujianessay/lanjutkanujian?key=${data.id_ujian_essay}">
+                                <i class="fa fa-pencil"></i> Lanjut Ujian</a>`
+                            : `-`;
                     } else {
                         btn = `<a class="btn btn-xs btn-primary" href="${base_url}ujianessay/token/${data.id_ujian_essay}">
 								<i class="fa fa-pencil"></i> Ikut Ujian

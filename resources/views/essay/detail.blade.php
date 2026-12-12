@@ -17,6 +17,9 @@
         <div class="row">
             <div class="col-sm-8 col-sm-offset-2">
                 <h3 class="text-center">Soal</h3>
+                @if (! empty($soal->bab))
+                    <p class="text-center"><span class="label label-primary">Bab: {{ $soal->bab }}</span></p>
+                @endif
                 @if (! empty($soal->file_essay))
                     <div class="w-50">
                         {!! tampil_media('uploads/soalessay/' . $soal->file_essay) !!}

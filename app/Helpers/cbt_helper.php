@@ -2,6 +2,18 @@
 
 use Carbon\Carbon;
 
+if (! function_exists('normalisasi_bab')) {
+    /**
+     * Rapikan nama bab soal: buang spasi berlebih; kosong menjadi null.
+     */
+    function normalisasi_bab(mixed $bab): ?string
+    {
+        $bab = trim(preg_replace('/\s+/u', ' ', (string) $bab));
+
+        return $bab === '' ? null : mb_substr($bab, 0, 100);
+    }
+}
+
 if (! function_exists('tampil_media')) {
     /**
      * Render preview tag (video, audio, or image) for media files stored under public/.

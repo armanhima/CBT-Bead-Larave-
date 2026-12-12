@@ -87,6 +87,7 @@ class UjianController extends Controller
             'subjudul' => 'Tambah Ujian',
             'matkul' => $this->getMatkulDosen($user->username),
             'dosen' => Dosen::where('nip', $user->username)->first(),
+            'komposisi_bab' => $this->komposisiBab($request),
         ]);
     }
 
@@ -102,6 +103,7 @@ class UjianController extends Controller
             'matkul' => $this->getMatkulDosen($user->username),
             'dosen' => Dosen::where('nip', $user->username)->first(),
             'ujian' => $this->getUjianById($id),
+            'komposisi_bab' => $this->komposisiBab($request),
         ]);
     }
 
@@ -192,6 +194,7 @@ class UjianController extends Controller
         $this->ujianService->finalisasiKedaluwarsa(['mahasiswa_id' => $mhs->id_mahasiswa]);
 
         $mhsId = (int) $mhs->id_mahasiswa;
+        $sekarang = date('Y-m-d H:i:s');
         $query = DB::table('m_ujian as a')
             ->select(
                 'a.id_ujian',
@@ -205,7 +208,9 @@ class UjianController extends Controller
                 DB::raw("CONCAT(a.tgl_mulai, ' <br/> (', a.waktu, ' Menit)') as waktu"),
                 DB::raw("(SELECT COUNT(id) FROM h_ujian h WHERE h.mahasiswa_id = {$mhsId} AND h.ujian_id = a.id_ujian) AS ada"),
                 DB::raw("(SELECT status FROM h_ujian h WHERE h.mahasiswa_id = {$mhsId} AND h.ujian_id = a.id_ujian LIMIT 1) AS statusujian"),
-                DB::raw("(SELECT tgl_selesai FROM h_ujian h WHERE h.mahasiswa_id = {$mhsId} AND h.ujian_id = a.id_ujian LIMIT 1) AS cektanggal")
+                DB::raw("(SELECT tgl_selesai FROM h_ujian h WHERE h.mahasiswa_id = {$mhsId} AND h.ujian_id = a.id_ujian LIMIT 1) AS cektanggal"),
+                // Dihitung di server: tidak bergantung jam perangkat siswa / format tanggal browser
+                DB::raw("(SELECT COUNT(id) FROM h_ujian h WHERE h.mahasiswa_id = {$mhsId} AND h.ujian_id = a.id_ujian AND h.status = 'Y' AND h.tgl_selesai > '{$sekarang}') AS bisa_lanjut")
             )
             ->join('matkul as b', 'a.matkul_id', '=', 'b.id_matkul')
             ->join('kelas_dosen as c', 'a.dosen_id', '=', 'c.dosen_id')
@@ -302,6 +307,8 @@ class UjianController extends Controller
             $listJwSoal = $soal->map(fn ($d) => $d->id_soal . '::N')->implode(',');
 
             $request->session()->forget("exam_token_verified_{$ujian->id_ujian}");
+            // Pemuatan berikutnya adalah pembukaan pertama, bukan buka ulang
+            $request->session()->flash("exam_baru_mulai_{$ujian->id_ujian}", true);
 
             $this->ujianService->buatHasilUjian([
                 'ujian_id' => $ujian->id_ujian,
@@ -317,6 +324,11 @@ class UjianController extends Controller
             ]);
 
             return redirect()->route('ujian.sheet', ['key' => $key]);
+        }
+
+        // Anti curang: siswa tetap boleh melanjutkan, tetapi setiap buka ulang lembar soal dicatat
+        if ((string) $ujian->status_curang === '1' && ! $request->session()->has("exam_baru_mulai_{$ujian->id_ujian}")) {
+            $hasil->increment('jml_buka_ulang');
         }
 
         $urutSoal = array_filter(explode(',', (string) $hasil->list_jawaban), fn ($v) => $v !== '');
@@ -498,6 +510,34 @@ class UjianController extends Controller
             'data' => $dUpdate,
             'id' => $tes->id,
         ]);
+    }
+
+    /**
+     * Banyak soal per bab di bank soal dosen login (untuk info di form ujian).
+     *
+     * @return array<string, int>
+     */
+    private function komposisiBab(Request $request): array
+    {
+        $dosen = $this->dosenLogin($request);
+        if (! $dosen) {
+            return [];
+        }
+
+        $hasil = [];
+        Soal::where('dosen_id', $dosen->id_dosen)
+            ->where('matkul_id', $dosen->matkul_id)
+            ->pluck('bab')
+            ->each(function ($bab) use (&$hasil) {
+                $nama = normalisasi_bab($bab) ?? 'Tanpa bab';
+                $kunci = mb_strtolower($nama);
+                $hasil[$kunci] ??= ['nama' => $nama, 'jumlah' => 0];
+                $hasil[$kunci]['jumlah']++;
+            });
+
+        ksort($hasil);
+
+        return array_column($hasil, 'jumlah', 'nama');
     }
 
     private function getMatkulDosen(string $nip): ?object

@@ -89,6 +89,16 @@
                                     <small class="help-block" style="color: #dc3545">@error('jawaban') {{ $message }} @enderror</small>
                                 </div>
                                 <div class="form-group col-sm-12">
+                                    <label for="bab" class="control-label">Bab <small class="text-muted">(opsional)</small></label>
+                                    <input type="text" name="bab" id="bab" list="daftar_bab" maxlength="100" value="{{ old('bab', $soal->bab) }}" class="form-control" placeholder="Misal: Bab 1 atau Pecahan" autocomplete="off">
+                                    <datalist id="daftar_bab">
+                                        @foreach ($daftar_bab as $namaBab)
+                                            <option value="{{ $namaBab }}">
+                                        @endforeach
+                                    </datalist>
+                                    <small class="text-muted">Saat soal ujian diacak dan tidak semua soal dipakai, setiap siswa mendapat jumlah soal per bab yang sama.</small>
+                                </div>
+                                <div class="form-group col-sm-12">
                                     <label for="bobot" class="control-label">Bobot Nilai</label>
                                     <input required="required" value="{{ old('bobot', $soal->bobot) }}" type="number" step="0.01" name="bobot" placeholder="Bobot Soal" id="bobot" class="form-control">
                                     <small class="help-block" style="color: #dc3545">@error('bobot') {{ $message }} @enderror</small>

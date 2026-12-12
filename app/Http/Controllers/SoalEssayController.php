@@ -44,6 +44,7 @@ class SoalEssayController extends Controller
         $query = DB::table('soal_essay as a')
             ->select(
                 'a.id_soal_essay',
+                'a.bab',
                 'a.essay_soal',
                 DB::raw('FROM_UNIXTIME(a.created_on) as created_on'),
                 DB::raw('FROM_UNIXTIME(a.updated_on) as updated_on'),
@@ -62,6 +63,7 @@ class SoalEssayController extends Controller
 
         return $this->dataTables->make($request, $query, [
             'id_soal_essay' => 'a.id_soal_essay',
+            'bab' => 'a.bab',
             'essay_soal' => 'a.essay_soal',
             'created_on' => 'a.created_on',
             'updated_on' => 'a.updated_on',
@@ -81,6 +83,7 @@ class SoalEssayController extends Controller
             'dosen' => $user->isAdmin()
                 ? $this->getAllDosen()
                 : $this->getMatkulDosen($user->username),
+            'daftar_bab' => $this->daftarBab($request, 'soal_essay'),
         ]);
     }
 
@@ -111,6 +114,7 @@ class SoalEssayController extends Controller
             'dosen' => $user->isAdmin()
                 ? $this->getAllDosen()
                 : $this->getMatkulDosen($user->username),
+            'daftar_bab' => $this->daftarBab($request, 'soal_essay'),
         ]);
     }
 
@@ -130,6 +134,7 @@ class SoalEssayController extends Controller
 
         $data = [
             'essay_soal' => $request->input('soal'),
+            'bab' => normalisasi_bab($request->input('bab')),
         ];
 
         $existing = $method === 'edit'
@@ -215,15 +220,16 @@ class SoalEssayController extends Controller
         $fullPath = $destDir . DIRECTORY_SEPARATOR . $fileName;
 
         try {
+            $sheet = $this->importService->bukaSpreadsheet($fullPath, $ext);
             $rows = $this->importService->bacaBarisExcel(
-                $this->importService->bukaSpreadsheet($fullPath, $ext),
-                [
+                $sheet,
+                $this->importService->tambahKolomBerjudul($sheet, [
                     'dosen_id' => [1, 'teks'],
                     'matkul_id' => [2, 'teks'],
                     'file' => [3, 'teks'],
                     'tipe_file' => [4, 'teks'],
                     'essay_soal' => [5, 'html'],
-                ]
+                ], 'bab', ['bab', 'kategori'])
             );
         } finally {
             @unlink($fullPath);
@@ -256,6 +262,7 @@ class SoalEssayController extends Controller
             $data[] = [
                 'dosen_id' => $dosenLogin->id_dosen ?? $d->dosen_id,
                 'matkul_id' => $dosenLogin->matkul_id ?? $d->matkul_id,
+                'bab' => normalisasi_bab($d->bab ?? null),
                 'file_essay' => '',
                 'tipe_file_essay' => '',
                 'essay_soal' => $d->essay_soal,

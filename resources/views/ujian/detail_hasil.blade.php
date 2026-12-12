@@ -116,6 +116,7 @@
 @push('scripts')
 <script type="text/javascript">
     var id = '{{ $ujian->id_ujian }}';
+    var anti_curang = '{{ $ujian->status_curang }}';
 </script>
 <script src="{{ asset('assets/dist/js/app/ujian/detail_hasil.js') }}"></script>
 @endpush

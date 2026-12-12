@@ -269,6 +269,7 @@ Route::middleware(['auth', 'active.user'])->group(function () {
             Route::post('/list_json', [UjianEssayController::class, 'listJson'])->name('list_json');
             Route::get('/token/{id}', [UjianEssayController::class, 'token'])->name('token');
             Route::post('/cektoken', [UjianEssayController::class, 'cektoken'])->name('cektoken');
+            Route::get('/lanjutkanujian', [UjianEssayController::class, 'lanjutkanUjian'])->name('lanjutkan');
             Route::get('/', [UjianEssayController::class, 'index'])->name('sheet');
         });
     });

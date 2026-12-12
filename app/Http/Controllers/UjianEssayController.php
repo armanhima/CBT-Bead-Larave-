@@ -190,7 +190,8 @@ class UjianEssayController extends Controller
                 'b.nama_matkul',
                 'a.jumlah_soal_essay',
                 DB::raw("CONCAT(a.tgl_mulai_essay, ' <br/> (', a.waktu_essay, ' Menit)') as waktu"),
-                DB::raw("(SELECT COUNT(id) FROM h_ujian_essay h WHERE h.mahasiswa_id = {$mhsId} AND h.ujian_id_essay = a.id_ujian_essay) AS ada")
+                DB::raw("(SELECT COUNT(id) FROM h_ujian_essay h WHERE h.mahasiswa_id = {$mhsId} AND h.ujian_id_essay = a.id_ujian_essay) AS ada"),
+                DB::raw("(SELECT COUNT(id) FROM h_ujian_essay h WHERE h.mahasiswa_id = {$mhsId} AND h.ujian_id_essay = a.id_ujian_essay AND h.status = 'Y' AND h.tgl_selesai > '" . date('Y-m-d H:i:s') . "') AS bisa_lanjut")
             )
             ->join('matkul as b', 'a.matkul_id', '=', 'b.id_matkul')
             ->join('kelas_dosen as c', 'a.dosen_id', '=', 'c.dosen_id')
@@ -257,6 +258,13 @@ class UjianEssayController extends Controller
         }
     }
 
+    public function lanjutkanUjian(Request $request): RedirectResponse
+    {
+        $id = (string) (int) $request->query('key');
+
+        return redirect()->route('ujianessay.sheet', ['key' => urlencode(Crypt::encryptString($id))]);
+    }
+
     public function index(Request $request): View|RedirectResponse
     {
         $key = (string) $request->query('key', '');
@@ -279,18 +287,7 @@ class UjianEssayController extends Controller
         }
         $this->wajibUjianKelas($mhs, $id);
 
-        $soalQuery = SoalEssay::query()
-            ->select('id_soal_essay', 'essay_soal', 'file_essay', 'tipe_file_essay')
-            ->where('dosen_id', $ujian->dosen_id)
-            ->where('matkul_id', $ujian->matkul_id);
-
-        if ($ujian->jenis_essay === 'acak') {
-            $soalQuery->inRandomOrder();
-        } else {
-            $soalQuery->orderBy('id_soal_essay');
-        }
-
-        $soal = $soalQuery->limit($ujian->jumlah_soal_essay)->get();
+        $kolomSoal = ['id_soal_essay', 'bab', 'essay_soal', 'file_essay', 'tipe_file_essay'];
 
         $hUjian = HasilUjianEssay::where('ujian_id_essay', $id)
             ->where('mahasiswa_id', $mhs->id_mahasiswa)
@@ -302,6 +299,15 @@ class UjianEssayController extends Controller
                 return redirect()->route('ujianessay.token', ['id' => $id]);
             }
             $request->session()->forget("essay_token_verified_{$id}");
+
+            $soalQuery = SoalEssay::query()
+                ->select($kolomSoal)
+                ->where('dosen_id', $ujian->dosen_id)
+                ->where('matkul_id', $ujian->matkul_id);
+
+            $soal = $ujian->jenis_essay === 'acak'
+                ? $this->ujianService->pilihProporsionalPerBab($soalQuery->get(), (int) $ujian->jumlah_soal_essay)
+                : $soalQuery->orderBy('id_soal_essay')->limit($ujian->jumlah_soal_essay)->get();
 
             $listIdSoal = $soal->pluck('id_soal_essay')->implode(',');
             HasilUjianEssay::create([
@@ -315,6 +321,21 @@ class UjianEssayController extends Controller
 
             return redirect()->route('ujianessay.sheet', ['key' => urlencode(Crypt::encryptString((string) $id))]);
         }
+
+        // Waktu habis: lembar soal tidak dibuka lagi
+        if ($hUjian->status !== 'Y' || time() > strtotime($hUjian->tgl_selesai) + UjianService::TOLERANSI_DETIK) {
+            return redirect()->route('ujianessay.list');
+        }
+
+        // Melanjutkan: tampilkan soal yang sudah dipilih untuk siswa ini, dengan urutan yang sama
+        $idSoal = array_values(array_filter(explode(',', (string) $hUjian->list_soal_essay), fn ($v) => $v !== ''));
+        $urutan = array_flip($idSoal);
+        $soal = SoalEssay::query()
+            ->select($kolomSoal)
+            ->whereIn('id_soal_essay', $idSoal)
+            ->get()
+            ->sortBy(fn ($s) => $urutan[(string) $s->id_soal_essay] ?? PHP_INT_MAX)
+            ->values();
 
         return view('ujianessay.sheet', [
             'user' => $user,

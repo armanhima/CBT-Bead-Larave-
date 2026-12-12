@@ -89,6 +89,7 @@ class SoalController extends Controller
             'dosen' => $user->isAdmin()
                 ? $this->getAllDosen()
                 : $this->getMatkulDosen($user->username),
+            'daftar_bab' => $this->daftarBab($request, 'tb_soal'),
         ]);
     }
 
@@ -106,6 +107,7 @@ class SoalController extends Controller
             'dosen' => $user->isAdmin()
                 ? $this->getAllDosen()
                 : $this->getMatkulDosen($user->username),
+            'daftar_bab' => $this->daftarBab($request, 'tb_soal'),
         ]);
     }
 
@@ -132,11 +134,12 @@ class SoalController extends Controller
         }
         $this->batasiMilikDosen($request, $query, 'a.dosen_id');
 
+        // Query ber-GROUP BY: urutkan dengan ekspresi agregat (wajib di mode ONLY_FULL_GROUP_BY)
         return $this->dataTables->make($request, $query, [
-            'id_soal' => 'a.id_soal',
-            'soal' => 'a.soal',
-            'created_on' => 'a.created_on',
-            'updated_on' => 'a.updated_on',
+            'id_soal' => 'MAX(a.id_soal)',
+            'soal' => 'MAX(a.soal)',
+            'created_on' => 'MAX(a.created_on)',
+            'updated_on' => 'MAX(a.updated_on)',
             'nama_matkul' => 'b.nama_matkul',
             'nama_dosen' => 'c.nama_dosen',
             'nip' => 'c.nip',
@@ -152,6 +155,7 @@ class SoalController extends Controller
         $query = DB::table('tb_soal as a')
             ->select(
                 'a.id_soal',
+                'a.bab',
                 'a.soal',
                 DB::raw('FROM_UNIXTIME(a.created_on) as created_on'),
                 DB::raw('FROM_UNIXTIME(a.updated_on) as updated_on'),
@@ -170,6 +174,7 @@ class SoalController extends Controller
 
         return $this->dataTables->make($request, $query, [
             'id_soal' => 'a.id_soal',
+            'bab' => 'a.bab',
             'soal' => 'a.soal',
             'created_on' => 'a.created_on',
             'updated_on' => 'a.updated_on',
@@ -261,6 +266,7 @@ class SoalController extends Controller
             'soal' => $request->input('soal'),
             'jawaban' => $validated['jawaban'],
             'bobot' => $validated['bobot'],
+            'bab' => normalisasi_bab($request->input('bab')),
         ];
 
         $abjad = ['a', 'b', 'c', 'd', 'e'];
@@ -429,9 +435,10 @@ class SoalController extends Controller
             if ($excel === null) {
                 throw new RuntimeException(implode(' ', $peringatan));
             }
+            $sheet = $this->importService->bukaSpreadsheet($excel);
             $rows = $this->importService->bacaBarisExcel(
-                $this->importService->bukaSpreadsheet($excel),
-                self::KOLOM_IMPORT
+                $sheet,
+                $this->importService->tambahKolomBerjudul($sheet, self::KOLOM_IMPORT, 'bab', ['bab', 'kategori'])
             );
         } catch (Throwable $e) {
             $this->importService->hapusFolder($staging);
@@ -517,6 +524,7 @@ class SoalController extends Controller
             $row = [
                 'dosen_id' => $dosenLogin->id_dosen ?? $d->dosen_id,
                 'matkul_id' => $dosenLogin->matkul_id ?? $d->matkul_id,
+                'bab' => normalisasi_bab($d->bab ?? null),
                 'bobot' => $d->bobot,
                 'soal' => $d->soal,
                 'opsi_a' => $d->opsi_a,

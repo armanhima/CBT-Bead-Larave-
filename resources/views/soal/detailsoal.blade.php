@@ -33,6 +33,7 @@
                             <input type="checkbox" class="select_all">
                         </th>
                         <th width="25">No.</th>
+                        <th>Bab</th>
                         <th>Soal</th>
                         <th>Tanggal</th>
                         <th class="text-center">Aksi</th>
@@ -44,6 +45,7 @@
                             <input type="checkbox" class="select_all">
                         </th>
                         <th width="25">No.</th>
+                        <th>Bab</th>
                         <th>Soal</th>
                         <th>Tanggal</th>
                         <th class="text-center">Aksi</th>

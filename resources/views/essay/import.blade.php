@@ -12,6 +12,7 @@
         <ul class="alert alert-info" style="padding-left: 40px">
             <li>Silahkan import data dari excel, menggunakan format yang sudah disediakan</li>
             <li>Data tidak boleh ada yang kosong, harus terisi semua.</li>
+            <li><b>Bab</b> (kolom paling kanan, opsional): isi nama bab/kategori soal, misal <i>Bab 1</i> atau <i>Pecahan</i>. Saat soal ujian diacak dan tidak semua soal dipakai, setiap siswa mendapat jumlah soal per bab yang sama. File format lama tanpa kolom Bab tetap bisa diimpor.</li>
             <li>Untuk data matpel dan guru, hanya bisa diisi menggunakan ID Matpel dan Guru yang sesuai. <a data-toggle="modal" href="#jurusanId" style="text-decoration:none" class="btn btn-xs btn-primary">Lihat ID</a>.</li>
         </ul>
         <div class="text-center">
@@ -41,6 +42,7 @@
                                 <td>No</td>
                                 <td>Guru</td>
                                 <td>Mata Pelajaran</td>
+                                <td>Bab</td>
                                 <td>Soal</td>
                             </tr>
                         </thead>
@@ -48,7 +50,7 @@
                             @php $status = true; @endphp
                             @if (empty($import))
                                 @php $status = false; @endphp
-                                <tr><td colspan="4" class="text-center">Data kosong! pastikan anda menggunakan format yang telah disediakan.</td></tr>
+                                <tr><td colspan="5" class="text-center">Data kosong! pastikan anda menggunakan format yang telah disediakan.</td></tr>
                             @else
                                 @foreach ($import as $data)
                                     <tr>
@@ -59,6 +61,7 @@
                                         <td class="{{ $data['matkul_id'] == null ? 'bg-danger' : '' }}">
                                             {{ $data['matkul_id'] == null ? 'BELUM DIISI' : $data['matkul_id'] }}
                                         </td>
+                                        <td>{{ ($data['bab'] ?? '') !== '' ? $data['bab'] : '-' }}</td>
                                         <td class="{{ $data['essay_soal'] == null ? 'bg-danger' : '' }}">
                                             {!! $data['essay_soal'] == null ? 'BELUM DIISI' : $data['essay_soal'] !!}
                                         </td>

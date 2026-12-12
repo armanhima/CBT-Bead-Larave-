@@ -38,6 +38,12 @@
                         <label for="jumlah_soal">Jumlah Soal</label>
                         <input value="{{ $ujian->jumlah_soal }}" placeholder="Jumlah Soal" type="number" class="form-control" name="jumlah_soal">
                         <small class="help-block"></small>
+                        @if (count($komposisi_bab) > 1)
+                            <p class="text-muted" style="margin:4px 0 0"><small>
+                                Bank soal Anda: {{ collect($komposisi_bab)->map(fn ($n, $bab) => "$bab ($n)")->implode(', ') }}.
+                                Jika jenis soal <b>Acak</b>, soal diambil sebanding dari tiap bab sehingga semua siswa mendapat komposisi bab yang sama.
+                            </small></p>
+                        @endif
                     </div>
                     <div class="form-group">
                         <label for="tgl_mulai">Tanggal Mulai</label>
@@ -80,6 +86,7 @@
                             <option {{ (string) $ujian->status_curang === '1' ? 'selected' : '' }} value="1">Aktif</option>
                         </select>
                         <small class="help-block"></small>
+                        <p class="text-muted" style="margin:4px 0 0"><small>Aktif: siswa yang keluar (koneksi putus, browser tertutup) tetap bisa melanjutkan, tetapi setiap buka ulang lembar soal dicatat dan tampil di Hasil Ujian.</small></p>
                     </div>
                     <div class="form-group">
                         <label for="status_ujian">Status Ujian</label>

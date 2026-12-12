@@ -53,6 +53,16 @@
                                         </div>
                                     </div>
                                 </div>
+                                <div class="form-group col-sm-12">
+                                    <label for="bab" class="control-label">Bab <small class="text-muted">(opsional)</small></label>
+                                    <input type="text" name="bab" id="bab" list="daftar_bab" maxlength="100" value="{{ old('bab', $soal->bab) }}" class="form-control" placeholder="Misal: Bab 1 atau Pecahan" autocomplete="off">
+                                    <datalist id="daftar_bab">
+                                        @foreach ($daftar_bab as $namaBab)
+                                            <option value="{{ $namaBab }}">
+                                        @endforeach
+                                    </datalist>
+                                    <small class="text-muted">Saat soal ujian diacak dan tidak semua soal dipakai, setiap siswa mendapat jumlah soal per bab yang sama.</small>
+                                </div>
                                 <div class="col-sm-12">
                                     <div class="form-group pull-right">
                                         <a href="{{ route('soalessay.index') }}" class="btn btn-flat btn-default"><i class="fa fa-arrow-left"></i> Batal</a>

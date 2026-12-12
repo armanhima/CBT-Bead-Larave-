@@ -27,6 +27,7 @@
             <li>Soal boleh lebih dari satu baris (tekan <b>Alt+Enter</b> di dalam sel). Format <b>tebal</b>, <i>miring</i>, <u>garis bawah</u>, subscript (H<sub>2</sub>O) dan superscript (x<sup>2</sup>) dari Excel ikut terbawa.</li>
             <li><b>Soal bergambar/audio/video:</b> tulis nama file di kolom <b>File</b> (gambar soal) atau <b>File A&ndash;E</b> (gambar opsi), lalu masukkan file Excel dan semua file tersebut ke dalam satu <b>.zip</b> dan import ZIP-nya. Nama file akan diganti otomatis oleh sistem agar tidak bentrok. Format: jpg, png, gif, bmp, mp3, wav, mp4.</li>
             <li>Kolom <b>Tipe File</b> boleh dikosongkan (terisi otomatis). Jawaban diisi A, B, C, D, atau E.</li>
+            <li><b>Bab</b> (kolom paling kanan, opsional): isi nama bab/kategori soal, misal <i>Bab 1</i> atau <i>Pecahan</i>. Saat soal ujian diacak dan tidak semua soal dipakai, setiap siswa mendapat jumlah soal per bab yang sama. File format lama tanpa kolom Bab tetap bisa diimpor.</li>
             <li>Untuk data guru, hanya bisa diisi menggunakan ID Guru dan ID Matpel yang sesuai. <a data-toggle="modal" href="#jurusanId" style="text-decoration:none" class="btn btn-xs btn-primary">Lihat ID</a>.</li>
         </ul>
         <div class="text-center">
@@ -66,6 +67,7 @@
                                     <td>Guru</td>
                                     <td>Mata Pelajaran</td>
                                     <td>Bobot</td>
+                                    <td>Bab</td>
                                     <td>Soal</td>
                                     <td>Opsi A</td>
                                     <td>Opsi B</td>
@@ -82,7 +84,7 @@
                                 @endphp
                                 @if (empty($import))
                                     @php $status = false; @endphp
-                                    <tr><td colspan="11" class="text-center">Data kosong! pastikan anda menggunakan format yang telah disediakan.</td></tr>
+                                    <tr><td colspan="12" class="text-center">Data kosong! pastikan anda menggunakan format yang telah disediakan.</td></tr>
                                 @else
                                     @foreach ($import as $data)
                                         <tr class="{{ empty($data['error']) ? '' : 'danger' }}">
@@ -96,6 +98,7 @@
                                             <td class="{{ $data['bobot'] == null ? 'bg-danger' : '' }}">
                                                 {{ $data['bobot'] == null ? 'BELUM DIISI' : $data['bobot'] }}
                                             </td>
+                                            <td>{{ ($data['bab'] ?? '') !== '' ? $data['bab'] : '-' }}</td>
                                             <td class="{{ $data['soal'] == null && $data['file'] == '' ? 'bg-danger' : '' }}">
                                                 {!! $mediaPreview($data['file']) !!}
                                                 {!! $data['soal'] !!}

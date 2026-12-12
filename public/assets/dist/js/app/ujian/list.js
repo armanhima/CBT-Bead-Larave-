@@ -46,15 +46,13 @@ $(document).ready(function () {
                     "statusujian": "statusujian",
                     "ada": "ada",
                     "cektanggal": "cektanggal",
-					"status_curang": "status_curang"
+					"bisa_lanjut": "bisa_lanjut"
                 },
                 "render": function (data, type, row, meta) {
                     var btn;
                     if (data.ada > 0) {
-                        const d = new Date(data.cektanggal);
-                        const today = new Date();
-                        var bool = (d > today);//tanggal selesai kurang dari t
-                        if (data.statusujian == "Y" && bool==true && data.status_curang=="0") {
+                        // bisa_lanjut dihitung server (status berlangsung & waktu belum habis)
+                        if (data.bisa_lanjut > 0) {
                             btn = `<a class="btn btn-xs btn-primary" href="${base_url}ujian/lanjutkanujian?key=${data.id_ujian}">
                             <i class="fa fa-pencil"></i> Lanjut Ujian</a>`;
                         } else {

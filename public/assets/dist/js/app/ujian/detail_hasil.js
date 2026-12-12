@@ -93,25 +93,32 @@ $(document).ready(function () {
                 searchable: false,
                 data: {
                     tgl_selesai: "tgl_selesai",
-                    status: "status"
+                    status: "status",
+                    jml_buka_ulang: "jml_buka_ulang"
                 },
                 "render": function (data, type, row, meta) {
                     const d = new Date(data.tgl_selesai);
                     const today = new Date();
                     var bool = (d > today);//tanggal selesai kurang dari t
+                    // Anti curang: berapa kali siswa membuka ulang lembar soal (keluar lalu lanjut)
+                    var keluar = '';
+                    if (anti_curang == '1') {
+                        var n = parseInt(data.jml_buka_ulang, 10) || 0;
+                        keluar = `<br><small class="${n > 0 ? 'text-red' : 'text-muted'}">buka ulang ${n}x</small>`;
+                    }
                     if (data.status == "N") {
                         return `<div class="text-center">
-                        <span class="badge bg-green">Selesai</span>
+                        <span class="badge bg-green">Selesai</span>${keluar}
                         </div>`;
                     }
                     else if (data.status == "Y" && bool == true) {
                         return `<div class="text-center">
-                        <span class="badge bg-yellow">Berlangsung</span>
+                        <span class="badge bg-yellow">Berlangsung</span>${keluar}
                         </div>`;
                     }
                     else {
                         return `<div class="text-center">
-                        <span class="badge bg-red">Tidak Submit</span>
+                        <span class="badge bg-red">Tidak Submit</span>${keluar}
                         </div>`;
                     }
 
