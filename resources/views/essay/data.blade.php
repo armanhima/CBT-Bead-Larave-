@@ -1,17 +1,17 @@
 @extends('layouts.dashboard')
 
 @section('content')
-<div class="box">
-    <div class="box-header with-border">
-        <h3 class="box-title">{{ $subjudul }}</h3>
-        <div class="box-tools pull-right">
-            <button type="button" class="btn btn-box-tool" data-widget="collapse"><i class="fa fa-minus"></i></button>
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{{ $subjudul }}</h2>
+        <div class="card-tools pull-right">
+            <button type="button" class="btn card-toggle" data-card-toggle aria-expanded="true" aria-label="Ciutkan panel"><i data-lucide="minus" aria-hidden="true"></i><i data-lucide="plus" aria-hidden="true"></i></button>
         </div>
     </div>
-    <div class="box-body">
+    <div class="card-body">
         <div class="row">
             <div class="col-sm-4">
-                <button type="button" onclick="bulk_delete()" class="btn btn-flat btn-sm bg-red"><i class="fa fa-trash"></i> Bulk Delete</button>
+                <button type="button" onclick="bulk_delete()" class="btn btn-sm bg-red"><i class="fa fa-trash"></i> Bulk Delete</button>
             </div>
             <div class="form-group col-sm-4 text-center">
                 @if ($user->isAdmin())
@@ -28,9 +28,9 @@
             </div>
             <div class="col-sm-4">
                 <div class="pull-right">
-                    <a href="{{ route('soalessay.import') }}" class="btn btn-sm btn-flat btn-success"><i class="fa fa-upload"></i> Import</a>
-                    <a href="{{ route('soalessay.add') }}" class="btn bg-purple btn-flat btn-sm"><i class="fa fa-plus"></i> Buat Soal</a>
-                    <button type="button" onclick="reload_ajax()" class="btn btn-flat btn-sm bg-maroon"><i class="fa fa-refresh"></i> Reload</button>
+                    <a href="{{ route('soalessay.import') }}" class="btn btn-sm btn-success"><i class="fa fa-upload"></i> Impor</a>
+                    <a href="{{ route('soalessay.add') }}" class="btn bg-purple btn-sm"><i class="fa fa-plus"></i> Buat Soal</a>
+                    <button type="button" onclick="reload_ajax()" class="btn btn-sm bg-maroon"><i class="fa fa-refresh"></i> Muat ulang</button>
                 </div>
             </div>
         </div>

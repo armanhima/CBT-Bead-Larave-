@@ -1,23 +1,23 @@
 @extends('layouts.dashboard')
 
 @section('content')
-<div class="box">
-    <div class="box-header with-border">
-        <h3 class="box-title">{{ $subjudul }}</h3>
-        <div class="box-tools pull-right">
-            <button type="button" class="btn btn-box-tool" data-widget="collapse"><i class="fa fa-minus"></i></button>
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{{ $subjudul }}</h2>
+        <div class="card-tools pull-right">
+            <button type="button" class="btn card-toggle" data-card-toggle aria-expanded="true" aria-label="Ciutkan panel"><i data-lucide="minus" aria-hidden="true"></i><i data-lucide="plus" aria-hidden="true"></i></button>
         </div>
     </div>
-    <div class="box-body">
+    <div class="card-body">
         <div class="row">
             <div class="col-sm-12 mb-4">
-                <a href="{{ route('hasilujian.index') }}" class="btn btn-flat btn-sm btn-default"><i class="fa fa-arrow-left"></i> Kembali</a>
-                <button type="button" onclick="reload_ajax()" class="btn btn-flat btn-sm bg-purple"><i class="fa fa-refresh"></i> Reload</button>
+                <a href="{{ route('hasilujian.index') }}" class="btn btn-sm btn-default"><i class="fa fa-arrow-left"></i> Kembali</a>
+                <button type="button" onclick="reload_ajax()" class="btn btn-sm bg-purple"><i class="fa fa-refresh"></i> Muat ulang</button>
                 <div class="pull-right">
-                    <a target="_blank" href="{{ route('hasilujian.cetak_detail', $ujian->id_ujian) }}" class="btn bg-maroon btn-flat btn-sm">
+                    <a target="_blank" href="{{ route('hasilujian.cetak_detail', $ujian->id_ujian) }}" class="btn bg-maroon btn-sm">
                         <i class="fa fa-print"></i> PDF
                     </a>
-                    <a target="_blank" href="{{ route('hasilujian.cetak_excel', $ujian->id_ujian) }}" class="btn bg-blue btn-flat btn-sm">
+                    <a target="_blank" href="{{ route('hasilujian.cetak_excel', $ujian->id_ujian) }}" class="btn bg-blue btn-sm">
                         <i class="fa fa-print"></i> EXCEL
                     </a>
                 </div>

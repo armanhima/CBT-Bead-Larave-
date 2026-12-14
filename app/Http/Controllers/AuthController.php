@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Auth\LoginRequest;
-use App\Models\Group;
 use App\Models\User;
 use App\Services\AuthService;
 use Illuminate\Http\JsonResponse;
@@ -16,9 +15,7 @@ use Illuminate\View\View;
 
 class AuthController extends Controller
 {
-    public function __construct(protected AuthService $authService)
-    {
-    }
+    public function __construct(protected AuthService $authService) {}
 
     public function index(): View|RedirectResponse
     {
@@ -71,7 +68,7 @@ class AuthController extends Controller
 
         return response()->json([
             'status' => false,
-            'failed' => 'Incorrect Login',
+            'failed' => 'Email atau kata sandi salah.',
         ]);
     }
 

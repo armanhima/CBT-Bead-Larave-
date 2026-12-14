@@ -204,8 +204,3 @@ $(document).ready(function () {
     });
 
 });
-
-table
-    .buttons()
-    .container()
-    .appendTo("#detail_hasil_wrapper");

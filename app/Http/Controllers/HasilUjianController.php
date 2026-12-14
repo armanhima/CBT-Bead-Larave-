@@ -22,8 +22,7 @@ class HasilUjianController extends Controller
     public function __construct(
         protected DataTableService $dataTables,
         protected UjianService $ujianService,
-    ) {
-    }
+    ) {}
 
     public function index(Request $request): View
     {
@@ -144,24 +143,25 @@ class HasilUjianController extends Controller
         $nilai = $this->ujianService->getHasilUjianSummary($id);
         $hasil = $this->getHasilUjianForPdf($id);
 
-        $pdf = new class (PDF_PAGE_ORIENTATION, PDF_UNIT, PDF_PAGE_FORMAT, true, 'UTF-8', false) extends TCPDF {
+        $pdf = new class(PDF_PAGE_ORIENTATION, PDF_UNIT, PDF_PAGE_FORMAT, true, 'UTF-8', false) extends TCPDF
+        {
             public function Header(): void
             {
                 $this->SetFont('helvetica', 'B', 18);
                 $this->SetY(13);
-                $this->Cell(0, 15, 'Hasil Ujian', 0, false, 'C', 0, '', 0, false, 'M', 'M');
+                $this->Cell(0, 15, config('app.name').' · Hasil Ujian', 0, false, 'C', 0, '', 0, false, 'M', 'M');
             }
 
             public function Footer(): void
             {
                 $this->SetY(-15);
                 $this->SetFont('helvetica', 'I', 8);
-                $this->Cell(0, 10, 'Page ' . $this->getAliasNumPage() . '/' . $this->getAliasNbPages(), 0, false, 'R', 0, '', 0, false, 'T', 'M');
+                $this->Cell(0, 10, 'Page '.$this->getAliasNumPage().'/'.$this->getAliasNbPages(), 0, false, 'R', 0, '', 0, false, 'T', 'M');
             }
         };
 
-        $pdf->SetCreator(PDF_CREATOR);
-        $pdf->SetAuthor('CBT SMK PGRI 2 KEDIRI');
+        $pdf->SetCreator(config('app.name'));
+        $pdf->SetAuthor('BeAD IT Consultant');
         $pdf->SetTitle('Hasil Ujian');
         $pdf->setHeaderFont([PDF_FONT_NAME_MAIN, '', PDF_FONT_SIZE_MAIN]);
         $pdf->setFooterFont([PDF_FONT_NAME_DATA, '', PDF_FONT_SIZE_DATA]);
@@ -254,11 +254,11 @@ class HasilUjianController extends Controller
         $pdf->writeHTML($html, true, 0, true, 0);
         $pdf->lastPage();
 
-        $fileName = 'Hasil Ujian ' . $ujian->nama_ujian . '.pdf';
+        $fileName = 'Hasil Ujian '.$ujian->nama_ujian.'.pdf';
 
         return response($pdf->Output($fileName, 'S'), 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="' . $fileName . '"',
+            'Content-Disposition' => 'inline; filename="'.$fileName.'"',
         ]);
     }
 
@@ -269,12 +269,12 @@ class HasilUjianController extends Controller
         $ujian = $this->getUjianById($id);
         $hasil = $this->getHasilUjianForPdf($id);
 
-        $spreadsheet = new Spreadsheet();
+        $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
 
         $namaUjian = $ujian->nama_ujian ?? 'Ujian';
         $sheet->mergeCells('B2:H3');
-        $sheet->setCellValue('B2', 'Hasil Ujian ' . $namaUjian);
+        $sheet->setCellValue('B2', 'Hasil Ujian '.$namaUjian);
         $sheet->getStyle('B2')->getAlignment()->setHorizontal('center');
         $sheet->getStyle('B5:H5')->getAlignment()->setHorizontal('center');
         $sheet->getStyle('E:H')->getAlignment()->setHorizontal('center');
@@ -291,19 +291,19 @@ class HasilUjianController extends Controller
         $no = 1;
         $numrow = 6;
         foreach ($hasil as $data) {
-            $sheet->setCellValue('B' . $numrow, $no);
-            $sheet->setCellValue('C' . $numrow, $data->nim);
-            $sheet->setCellValue('D' . $numrow, $data->nama);
-            $sheet->setCellValue('E' . $numrow, $data->nama_kelas);
-            $sheet->setCellValue('F' . $numrow, $data->nama_jurusan);
-            $sheet->setCellValue('G' . $numrow, $data->jml_benar);
-            $sheet->setCellValue('H' . $numrow, $data->nilai);
+            $sheet->setCellValue('B'.$numrow, $no);
+            $sheet->setCellValue('C'.$numrow, $data->nim);
+            $sheet->setCellValue('D'.$numrow, $data->nama);
+            $sheet->setCellValue('E'.$numrow, $data->nama_kelas);
+            $sheet->setCellValue('F'.$numrow, $data->nama_jurusan);
+            $sheet->setCellValue('G'.$numrow, $data->jml_benar);
+            $sheet->setCellValue('H'.$numrow, $data->nilai);
             $numrow++;
             $no++;
         }
 
         $writer = new Xlsx($spreadsheet);
-        $fileName = $namaUjian . '.xlsx';
+        $fileName = $namaUjian.'.xlsx';
 
         return response()->streamDownload(function () use ($writer) {
             $writer->save('php://output');

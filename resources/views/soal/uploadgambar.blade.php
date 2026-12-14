@@ -1,14 +1,14 @@
 @extends('layouts.dashboard')
 
 @section('content')
-<div class="box">
-    <div class="box-header with-border">
-        <h3 class="box-title">{{ $subjudul }}</h3>
-        <div class="box-tools pull-right">
-            <button type="button" class="btn btn-box-tool" data-widget="collapse"><i class="fa fa-minus"></i></button>
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{{ $subjudul }}</h2>
+        <div class="card-tools pull-right">
+            <button type="button" class="btn card-toggle" data-card-toggle aria-expanded="true" aria-label="Ciutkan panel"><i data-lucide="minus" aria-hidden="true"></i><i data-lucide="plus" aria-hidden="true"></i></button>
         </div>
     </div>
-    <div class="box-body">
+    <div class="card-body">
         <div class="alert alert-info">
             Unggah gambar/audio/video yang akan dipakai di kolom <b>File</b> / <b>File A&ndash;E</b> saat import soal dari Excel.
             Tulis nama file <b>persis seperti di kolom "Nama di server"</b> pada hasil di bawah.<br>

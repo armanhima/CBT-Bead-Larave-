@@ -1,16 +1,16 @@
 @extends('layouts.dashboard')
 
 @section('content')
-<div class="box">
-    <div class="box-header with-border">
-        <h3 class="box-title">Master {{ $subjudul }}</h3>
-        <div class="box-tools pull-right">
-            <button type="button" class="btn btn-box-tool" data-widget="collapse"><i class="fa fa-minus"></i></button>
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Master {{ $subjudul }}</h2>
+        <div class="card-tools pull-right">
+            <button type="button" class="btn card-toggle" data-card-toggle aria-expanded="true" aria-label="Ciutkan panel"><i data-lucide="minus" aria-hidden="true"></i><i data-lucide="plus" aria-hidden="true"></i></button>
         </div>
     </div>
-    <div class="box-body">
+    <div class="card-body">
         <div class="mt-2 mb-3">
-            <button type="button" onclick="reload_ajax()" class="btn btn-sm btn-flat bg-purple"><i class="fa fa-refresh"></i> Reload</button>
+            <button type="button" onclick="reload_ajax()" class="btn btn-sm bg-purple"><i class="fa fa-refresh"></i> Muat ulang</button>
         </div>
         <div class="row">
             <div class="form-group col-md-4">

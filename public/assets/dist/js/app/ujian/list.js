@@ -1,87 +1,45 @@
 var table;
 
-$(document).ready(function () {
+$(function () {
+    const listing = $('#ujian');
+    const examType = listing.data('exam-type');
+    const essay = examType === 'ujianessay';
+    const idKey = essay ? 'id_ujian_essay' : 'id_ujian';
+    const text = $.fn.dataTable.render.text();
 
-    ajaxcsrf();
-    // var isToday = (today.toDateString());
-    table = $("#ujian").DataTable({
-        initComplete: function () {
-            var api = this.api();
-            $('#ujian_filter input')
-                .off('.DT')
-                .on('keyup.DT', function (e) {
-                    api.search(this.value).draw();
-                });
-        },
-        oLanguage: {
-            sProcessing: "loading..."
-        },
+    table = listing.DataTable({
         processing: true,
         serverSide: true,
-        ajax: {
-            "url": base_url + "ujian/list_json",
-            "type": "POST",
-        },
+        searchDelay: 300,
+        ajax: { url: base_url + examType + '/list_json', type: 'POST' },
+        order: [[1, 'asc']],
         columns: [
+            { data: idKey, orderable: false, searchable: false },
+            { data: essay ? 'nama_ujian_essay' : 'nama_ujian', render: text },
+            { data: 'nama_matkul', render: text },
+            { data: 'nama_dosen', render: text },
+            { data: essay ? 'jumlah_soal_essay' : 'jumlah_soal', render: text },
+            { data: 'waktu' },
             {
-                "data": "id_ujian",
-                "orderable": false,
-                "searchable": false
-            },
-            { "data": 'nama_ujian' },
-            { "data": 'nama_matkul' },
-            { "data": 'nama_dosen' },
-            { "data": 'jumlah_soal' },
-            { "data": 'waktu' },
-            {
-                "searchable": false,
-                "orderable": false
+                data: null,
+                className: 'text-center',
+                searchable: false,
+                orderable: false,
+                render: function (row) {
+                    const id = Number(row[idKey]);
+                    if (row.ada > 0 && row.bisa_lanjut <= 0) {
+                        return '<span class="badge">' + (essay ? 'Waktu habis' : 'Selesai') + '</span>';
+                    }
+                    const resume = row.ada > 0;
+                    const href = base_url + examType + (resume ? '/lanjutkanujian?key=' + id : '/token/' + id);
+                    const title = resume ? 'Lanjutkan ujian' : 'Buka ujian';
+                    return '<a class="btn btn-sm btn-primary" href="' + href + '">' + title + '</a>';
+                }
             }
         ],
-        columnDefs: [
-            {
-                "targets": 6,
-                "data": {
-                    "id_ujian": "id_ujian",
-                    "statusujian": "statusujian",
-                    "ada": "ada",
-                    "cektanggal": "cektanggal",
-					"bisa_lanjut": "bisa_lanjut"
-                },
-                "render": function (data, type, row, meta) {
-                    var btn;
-                    if (data.ada > 0) {
-                        // bisa_lanjut dihitung server (status berlangsung & waktu belum habis)
-                        if (data.bisa_lanjut > 0) {
-                            btn = `<a class="btn btn-xs btn-primary" href="${base_url}ujian/lanjutkanujian?key=${data.id_ujian}">
-                            <i class="fa fa-pencil"></i> Lanjut Ujian</a>`;
-                        } else {
-                            btn=`-`;
-                        }
-
-                    } else {
-                        btn = `<a class="btn btn-xs btn-primary" href="${base_url}ujian/token/${data.id_ujian}">
-								<i class="fa fa-pencil"></i> Ikut Ujian
-							</a>`;
-                    }
-                    return `<div class="text-center">
-									${btn}
-								</div>`;
-                }
-            },
-        ],
-        order: [
-            [1, 'asc']
-        ],
-        rowId: function (a) {
-            return a;
-        },
-        rowCallback: function (row, data, iDisplayIndex) {
-            var info = this.fnPagingInfo();
-            var page = info.iPage;
-            var length = info.iLength;
-            var index = page * length + (iDisplayIndex + 1);
-            $('td:eq(0)', row).html(index);
+        rowCallback: function (row, data, index) {
+            const page = this.api().page.info();
+            $('td:eq(0)', row).text(page.start + index + 1);
         }
     });
 });

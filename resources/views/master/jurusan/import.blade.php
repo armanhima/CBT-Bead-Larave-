@@ -1,14 +1,14 @@
 @extends('layouts.dashboard')
 
 @section('content')
-<div class="box">
-    <div class="box-header with-border">
-        <h3 class="box-title">{{ $subjudul }}</h3>
-        <div class="box-tools pull-right">
-            <button type="button" class="btn btn-box-tool" data-widget="collapse"><i class="fa fa-minus"></i></button>
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{{ $subjudul }}</h2>
+        <div class="card-tools pull-right">
+            <button type="button" class="btn card-toggle" data-card-toggle aria-expanded="true" aria-label="Ciutkan panel"><i data-lucide="minus" aria-hidden="true"></i><i data-lucide="plus" aria-hidden="true"></i></button>
         </div>
     </div>
-    <div class="box-body">
+    <div class="card-body">
         <div class="row text-center">
             <div class="col-sm-offset-3 col-sm-6">
                 <div class="alert bg-purple">
@@ -17,26 +17,15 @@
             </div>
         </div>
         <div class="text-center">
-            <a href="{{ asset('uploads/import/format/jurusan.xlsx') }}" class="btn-default btn">Download Format</a>
+            <a href="{{ asset('uploads/import/format/jurusan.xlsx') }}" class="btn-default btn">Unduh template</a>
         </div>
         <br>
         <div class="row">
-            <form action="{{ route('jurusan.preview') }}" method="post" enctype="multipart/form-data">
-                @csrf
-                <label for="file" class="col-sm-offset-1 col-sm-3 text-right">Pilih File</label>
-                <div class="col-sm-4">
-                    <div class="form-group">
-                        <input type="file" name="upload_file">
-                    </div>
-                </div>
-                <div class="col-sm-3">
-                    <button name="preview" type="submit" class="btn btn-sm btn-success">Preview</button>
-                </div>
-            </form>
+            @include('layouts.partials.import-form', ['action' => route('jurusan.preview')])
             <div class="col-sm-6 col-sm-offset-3">
                 @if (isset($import) || request()->has('preview'))
                     <br>
-                    <h4>Preview Data</h4>
+                    <h4>Pratinjau data</h4>
                     <table class="table table-bordered">
                         <thead>
                             <tr>
@@ -61,7 +50,7 @@
                         <form action="{{ route('jurusan.do_import') }}" method="post">
                             @csrf
                             <input type="hidden" name="jurusan" value="{{ json_encode($import) }}">
-                            <button type="submit" class="btn btn-block btn-flat bg-purple">Import</button>
+                            <button type="submit" class="btn btn-block bg-purple">Impor</button>
                         </form>
                     @endif
                     <br>

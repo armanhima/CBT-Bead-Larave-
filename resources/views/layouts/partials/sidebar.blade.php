@@ -1,137 +1,76 @@
 @php
-    $page = request()->segment(1);
-    $master = ['jurusan', 'kelas', 'matkul', 'dosen', 'mahasiswa'];
-    $relasi = ['kelasdosen', 'jurusanmatkul'];
+    $sections = ['Ikhtisar' => [
+        ['dashboard', 'dashboard', 'house', 'Dashboard'],
+    ]];
+
+    if ($user->isAdmin()) {
+        $sections['Data sekolah'] = [
+            ['jurusan.*', 'jurusan.index', 'graduation-cap', 'Program keahlian'],
+            ['kelas.*', 'kelas.index', 'school', 'Kelas'],
+            ['matkul.*', 'matkul.index', 'book-open', 'Mata pelajaran'],
+            ['dosen.*', 'dosen.index', 'contact-round', 'Guru'],
+            ['mahasiswa.*', 'mahasiswa.index', 'users', 'Siswa'],
+            ['kelasdosen.*', 'kelasdosen.index', 'link', 'Kelas dan guru'],
+            ['jurusanmatkul.*', 'jurusanmatkul.index', 'link', 'Jurusan dan mapel'],
+        ];
+    }
+
+    if ($user->isAdmin() || $user->isDosen()) {
+        $sections['Ujian'] = [
+            ['soal.*', 'soal.index', 'list-checks', 'Bank soal pilihan ganda'],
+            ['soalessay.*', 'soalessay.index', 'file-text', 'Bank soal esai'],
+        ];
+        if ($user->isDosen()) {
+            $sections['Ujian'][] = ['ujian.*', 'ujian.master', 'clipboard-list', 'Ujian pilihan ganda'];
+            $sections['Ujian'][] = ['ujianessay.*', 'ujianessay.master', 'file-pen-line', 'Ujian esai'];
+        }
+        $sections['Ujian'][] = ['hasilujian.*', 'hasilujian.index', 'chart-no-axes-column', 'Hasil ujian'];
+    }
+
+    if ($user->isAdmin()) {
+        $sections['Administrasi'] = [
+            ['users.index', 'users.index', 'shield-check', 'Pengguna'],
+            ['settings.*', 'settings.index', 'settings', 'Pengaturan'],
+        ];
+    }
+
+    if ($user->isSpp()) {
+        $sections['Administrasi siswa'] = [
+            ['users.listsiswa', 'users.listsiswa', 'user-round-check', 'Status akun siswa'],
+            ['mahasiswa.*', 'mahasiswa.index', 'users', 'Data siswa'],
+        ];
+    }
+
+    if ($user->isMahasiswa()) {
+        $sections['Ujian'] = [
+            ['ujian.*', 'ujian.list', 'clipboard-list', 'Ujian pilihan ganda'],
+            ['ujianessay.*', 'ujianessay.list', 'file-pen-line', 'Ujian esai'],
+        ];
+    }
+    $currentRoute = request()->route()?->getName();
 @endphp
-<aside class="main-sidebar">
-    <section class="sidebar">
-        <div class="user-panel">
-            <div class="pull-left image">
-                <img src="{{ asset('assets/dist/img/user1.png') }}" class="img-circle" alt="User Image">
+<aside class="workspace-sidebar" id="workspace-sidebar">
+    <div class="sidebar-brand">
+        @include('layouts.partials.brand', ['href' => route('dashboard')])
+        <button type="button" class="icon-button sidebar-close" data-nav-close aria-label="Tutup navigasi">
+            <i data-lucide="x" aria-hidden="true"></i>
+        </button>
+    </div>
+    <nav class="primary-nav" aria-label="Navigasi utama">
+        @foreach ($sections as $section => $links)
+            <div class="nav-section">
+                <p>{{ $section }}</p>
+                @foreach ($links as [$pattern, $routeName, $icon, $label])
+                    <a href="{{ route($routeName) }}" @class(['nav-link', 'is-active' => request()->routeIs($pattern)]) @if ($currentRoute === $routeName) aria-current="page" @endif>
+                        <i data-lucide="{{ $icon }}" aria-hidden="true"></i><span>{{ $label }}</span>
+                    </a>
+                @endforeach
             </div>
-            <div class="pull-left info">
-                <p>{{ $user->username }}</p>
-                <small>{{ $user->email }}</small>
-            </div>
-        </div>
-
-        <ul class="sidebar-menu" data-widget="tree">
-            <li class="header">MAIN MENU</li>
-            <li class="{{ $page === 'dashboard' ? 'active' : '' }}">
-                <a href="{{ route('dashboard') }}"><i class="fa fa-dashboard"></i> <span>Dashboard</span></a>
-            </li>
-
-            @if ($user->isAdmin())
-                <li class="treeview {{ in_array($page, $master, true) ? 'active menu-open' : '' }}">
-                    <a href="#"><i class="fa fa-folder"></i> <span>Data Master</span>
-                        <span class="pull-right-container">
-                            <i class="fa fa-angle-left pull-right"></i>
-                        </span>
-                    </a>
-                    <ul class="treeview-menu">
-                        <li class="{{ $page === 'jurusan' ? 'active' : '' }}">
-                            <a href="{{ route('jurusan.index') }}"><i class="fa fa-circle-o"></i> Master Program Keahlian</a>
-                        </li>
-                        <li class="{{ $page === 'kelas' ? 'active' : '' }}">
-                            <a href="{{ route('kelas.index') }}"><i class="fa fa-circle-o"></i> Master Kelas</a>
-                        </li>
-                        <li class="{{ $page === 'matkul' ? 'active' : '' }}">
-                            <a href="{{ route('matkul.index') }}"><i class="fa fa-circle-o"></i> Master Mata Pelajaran</a>
-                        </li>
-                        <li class="{{ $page === 'dosen' ? 'active' : '' }}">
-                            <a href="{{ route('dosen.index') }}"><i class="fa fa-circle-o"></i> Master Guru</a>
-                        </li>
-                        <li class="{{ $page === 'mahasiswa' ? 'active' : '' }}">
-                            <a href="{{ route('mahasiswa.index') }}"><i class="fa fa-circle-o"></i> Master Siswa</a>
-                        </li>
-                    </ul>
-                </li>
-                <li class="treeview {{ in_array($page, $relasi, true) ? 'active menu-open' : '' }}">
-                    <a href="#"><i class="fa fa-link"></i> <span>Relasi</span>
-                        <span class="pull-right-container">
-                            <i class="fa fa-angle-left pull-right"></i>
-                        </span>
-                    </a>
-                    <ul class="treeview-menu">
-                        <li class="{{ $page === 'kelasdosen' ? 'active' : '' }}">
-                            <a href="{{ route('kelasdosen.index') }}"><i class="fa fa-circle-o"></i> Kelas - Guru</a>
-                        </li>
-                        <li class="{{ $page === 'jurusanmatkul' ? 'active' : '' }}">
-                            <a href="{{ route('jurusanmatkul.index') }}"><i class="fa fa-circle-o"></i> Jurusan - Mata Pelajaran</a>
-                        </li>
-                    </ul>
-                </li>
-            @endif
-
-            @if ($user->isAdmin() || $user->isDosen())
-                <li class="{{ $page === 'soal' ? 'active' : '' }}">
-                    <a href="{{ route('soal.index') }}" rel="noopener noreferrer">
-                        <i class="fa fa-file-text-o"></i> <span>Soal Pilgan</span>
-                    </a>
-                </li>
-                <li class="{{ $page === 'soalessay' ? 'active' : '' }}">
-                    <a href="{{ route('soalessay.index') }}" rel="noopener noreferrer">
-                        <i class="fa fa-file-text-o"></i> <span>Soal Essay</span>
-                    </a>
-                </li>
-            @endif
-
-            @if ($user->isDosen())
-                <li class="{{ $page === 'ujian' ? 'active' : '' }}">
-                    <a href="{{ route('ujian.master') }}" rel="noopener noreferrer">
-                        <i class="fa fa-chrome"></i> <span>Ujian</span>
-                    </a>
-                </li>
-                <li class="{{ $page === 'ujianessay' ? 'active' : '' }} d-none">
-                    <a href="{{ route('ujianessay.master') }}" rel="noopener noreferrer">
-                        <i class="fa fa-th"></i> <span>Ujian Essay</span>
-                    </a>
-                </li>
-            @endif
-
-            @if ($user->isMahasiswa())
-                <li class="{{ $page === 'ujian' ? 'active' : '' }}">
-                    <a href="{{ route('ujian.list') }}" rel="noopener noreferrer">
-                        <i class="fa fa-chrome"></i> <span>Ujian</span>
-                    </a>
-                </li>
-                <li class="{{ $page === 'ujianessay' ? 'active' : '' }} d-none">
-                    <a href="{{ route('ujianessay.list') }}" rel="noopener noreferrer">
-                        <i class="fa fa-th"></i> <span>Ujian Essay</span>
-                    </a>
-                </li>
-            @endif
-
-            @if ($user->isDosen() || $user->isAdmin())
-                <li class="header">REPORTS</li>
-                <li class="{{ $page === 'hasilujian' ? 'active' : '' }}">
-                    <a href="{{ route('hasilujian.index') }}" rel="noopener noreferrer">
-                        <i class="fa fa-file"></i> <span>Hasil Ujian</span>
-                    </a>
-                </li>
-            @endif
-
-            @if ($user->isAdmin())
-                <li class="header">ADMINISTRATOR</li>
-                <li class="{{ $page === 'users' ? 'active' : '' }}">
-                    <a href="{{ route('users.index') }}" rel="noopener noreferrer">
-                        <i class="fa fa-users"></i> <span>User Management</span>
-                    </a>
-                </li>
-                <li class="{{ $page === 'settings' ? 'active' : '' }}">
-                    <a href="{{ route('settings.index') }}" rel="noopener noreferrer">
-                        <i class="fa fa-cog"></i> <span>Settings</span>
-                    </a>
-                </li>
-            @endif
-
-            @if ($user->isSpp())
-                <li class="{{ $page === 'users' ? 'active' : '' }}">
-                    <a href="{{ route('users.listsiswa') }}">
-                        <i class="fa fa-users"></i> Master Siswa
-                    </a>
-                </li>
-            @endif
-        </ul>
-    </section>
+        @endforeach
+    </nav>
+    <div class="sidebar-bottom">
+        <a href="{{ route('users.edit', $user->id) }}" @class(['nav-link', 'is-active' => request()->routeIs('users.edit')]) @if (request()->routeIs('users.edit')) aria-current="page" @endif>
+            <i data-lucide="circle-user-round" aria-hidden="true"></i> Profil saya
+        </a>
+    </div>
 </aside>

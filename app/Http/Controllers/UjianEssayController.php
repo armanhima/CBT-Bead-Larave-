@@ -26,8 +26,7 @@ class UjianEssayController extends Controller
     public function __construct(
         protected DataTableService $dataTables,
         protected UjianService $ujianService,
-    ) {
-    }
+    ) {}
 
     public function master(Request $request): View
     {
@@ -78,7 +77,7 @@ class UjianEssayController extends Controller
         return view('ujianessay.add', [
             'user' => $user,
             'judul' => 'Ujian essay',
-            'subjudul' => 'Tambah Ujian Esaay',
+            'subjudul' => 'Tambah ujian esai',
             'matkul' => $this->getMatkulDosen($user->username),
             'dosen' => Dosen::where('nip', $user->username)->first(),
         ]);
@@ -191,7 +190,7 @@ class UjianEssayController extends Controller
                 'a.jumlah_soal_essay',
                 DB::raw("CONCAT(a.tgl_mulai_essay, ' <br/> (', a.waktu_essay, ' Menit)') as waktu"),
                 DB::raw("(SELECT COUNT(id) FROM h_ujian_essay h WHERE h.mahasiswa_id = {$mhsId} AND h.ujian_id_essay = a.id_ujian_essay) AS ada"),
-                DB::raw("(SELECT COUNT(id) FROM h_ujian_essay h WHERE h.mahasiswa_id = {$mhsId} AND h.ujian_id_essay = a.id_ujian_essay AND h.status = 'Y' AND h.tgl_selesai > '" . date('Y-m-d H:i:s') . "') AS bisa_lanjut")
+                DB::raw("(SELECT COUNT(id) FROM h_ujian_essay h WHERE h.mahasiswa_id = {$mhsId} AND h.ujian_id_essay = a.id_ujian_essay AND h.status = 'Y' AND h.tgl_selesai > '".date('Y-m-d H:i:s')."') AS bisa_lanjut")
             )
             ->join('matkul as b', 'a.matkul_id', '=', 'b.id_matkul')
             ->join('kelas_dosen as c', 'a.dosen_id', '=', 'c.dosen_id')
@@ -343,9 +342,8 @@ class UjianEssayController extends Controller
             'judul' => 'Ujian',
             'subjudul' => 'Lembar Ujian',
             'soal' => $soal,
-            'no' => 1,
-            'html' => '',
-            'id_tes' => Crypt::encryptString((string) $hUjian->id),
+            'ujian' => $ujian,
+            'sisa_detik' => max(0, strtotime($hUjian->tgl_selesai) - time()),
         ]);
     }
 

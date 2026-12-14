@@ -1,46 +1,52 @@
-$(document).ready(function(){
-    $('form#login input').on('change', function(){
-        $(this).parent().removeClass('has-error');  
-        $(this).next().next().text('');
+$(function () {
+    const form = $('#login');
+    const message = $('#infoMessage');
+    const submit = $('#submit');
+    const submitText = submit.find('[data-submit-text]');
+
+    function setError(input, error) {
+        input.closest('.form-group').toggleClass('has-error', Boolean(error));
+        input.attr('aria-invalid', error ? 'true' : 'false');
+        $('#' + input.attr('aria-describedby')).text(error);
+    }
+
+    function setMessage(variant, text) {
+        message.attr('class', 'auth-message callout callout-' + variant).text(text);
+    }
+
+    form.on('input', 'input[aria-describedby]', function () {
+        setError($(this), '');
     });
 
-    $('form#login').on('submit', function(e){
-        e.preventDefault();
-        e.stopImmediatePropagation();
+    form.on('submit', function (event) {
+        event.preventDefault();
+        if (submit.prop('disabled')) return;
 
-        var infobox = $('#infoMessage');
-        infobox.addClass('callout callout-info').text('Checking...');
-
-        var btnsubmit = $('#submit');
-        btnsubmit.attr('disabled', 'disabled').val('Wait...');
+        message.attr('class', 'auth-message').empty();
+        submit.prop('disabled', true);
+        submitText.text('Memeriksa…');
 
         $.ajax({
-        url: $(this).attr('action'),
-        type: 'POST',
-        data: $(this).serialize(),
-        success: function(data){
-            infobox.removeAttr('class').text('');
-            btnsubmit.removeAttr('disabled').val('Login');
-            if(data.status){
-                infobox.addClass('callout callout-success text-center').text('Login Sukses');
-                var go = base_url + data.url;
-                window.location.href = go;
-            }else{
-                if(data.invalid){
-                    $.each(data.invalid, function(key, val){
-                    $('[name="'+key+'"').parent().addClass('has-error');
-                    $('[name="'+key+'"').next().next().text(val);
-                    if(val == ''){
-                        $('[name="'+key+'"').parent().removeClass('has-error');  
-                        $('[name="'+key+'"').next().next().text('');
-                    }
-                    });
-                }
-                    if(data.failed){
-                        infobox.addClass('callout callout-danger text-center').text(data.failed);
-                    }
-                }
+            url: form.attr('action'),
+            method: 'POST',
+            data: form.serialize(),
+            dataType: 'json'
+        }).done(function (data) {
+            if (data.status) {
+                window.location.assign(base_url + data.url);
+                return;
             }
+            ['identity', 'password'].forEach(function (field) {
+                setError($('#' + field), data.invalid?.[field] || '');
+            });
+            if (data.failed) setMessage('danger', data.failed);
+            form.find('[aria-invalid="true"]').first().trigger('focus');
+        }).fail(function () {
+            setMessage('danger', 'Gagal masuk. Periksa koneksi lalu coba lagi.');
+        }).always(function (data) {
+            if (data?.status === true) return;
+            submit.prop('disabled', false);
+            submitText.text('Masuk');
         });
     });
 });

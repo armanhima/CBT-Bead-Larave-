@@ -1,16 +1,16 @@
 @extends('layouts.dashboard')
 
 @section('content')
-<div class="box box-danger box-solid">
-    <div class="box-header">
-        <h3 class="box-title">Kosongkan Table</h3>
-        <div class="box-tools pull-right">
-            <button type="button" class="btn btn-box-tool" data-widget="collapse"><i class="fa fa-minus"></i></button>
+<div class="card card-danger">
+    <div class="card-header">
+        <h2 class="card-title">Kosongkan Table</h2>
+        <div class="card-tools pull-right">
+            <button type="button" class="btn card-toggle" data-card-toggle aria-expanded="true" aria-label="Ciutkan panel"><i data-lucide="minus" aria-hidden="true"></i><i data-lucide="plus" aria-hidden="true"></i></button>
         </div>
     </div>
-    <div class="box-body">
+    <div class="card-body">
         <p>Semua data akan dihapus kecuali akun admin.</p>
-        <button type="button" id="truncate" class="btn btn-danger btn-flat">
+        <button type="button" id="truncate" class="btn btn-danger">
             <i class="fa fa-trash"></i> Kosongkan Table
         </button>
     </div>

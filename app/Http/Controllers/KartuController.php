@@ -25,11 +25,11 @@ class KartuController extends Controller
             return redirect()->back()->with('error', 'Data siswa pada kelas yang dipilih tidak ditemukan.');
         }
 
-        $namafile = 'Kartu Peserta Ujian Kelas ' . $dataku[0]->nama_kelas . ' ' . $dataku[0]->nama_jurusan;
+        $namafile = 'Kartu Peserta Ujian Kelas '.$dataku[0]->nama_kelas.' '.$dataku[0]->nama_jurusan;
 
         $pdf = new TCPDF('P', 'mm', 'Letter', true);
-        $pdf->SetCreator('SMK PGRI 2 KEDIRI');
-        $pdf->SetAuthor('Admin SMK PGRI 2 KEDIRI');
+        $pdf->SetCreator(config('app.name'));
+        $pdf->SetAuthor('SMK PGRI 2 Kediri');
         $pdf->SetTitle($namafile);
         $pdf->setPrintHeader(false);
         $pdf->AddPage();
@@ -48,6 +48,8 @@ class KartuController extends Controller
         $currentX = $margins['left'];
         $currentY = $margins['top'];
 
+        $brand = e(config('app.name'));
+
         foreach ($dataku as $i => $row) {
             if ($currentY + $cardHeight > $availableHeight + $margins['top']) {
                 $pdf->AddPage();
@@ -58,26 +60,26 @@ class KartuController extends Controller
             $nama = e($row->nama);
             $email = e($row->email);
             $nim = e($row->nim);
-            $grup = e($row->nama_kelas . ' ' . $row->nama_jurusan);
+            $grup = e($row->nama_kelas.' '.$row->nama_jurusan);
 
             $cardHtml = '<div style="width: 90mm; height:30mm; border: 1px solid black;">';
-            $cardHtml .= '<h4 style="border-bottom: 1px solid black;text-align:center;padding:10px 4px 10px 4px">SMK PGRI 2 Kediri</h4>';
+            $cardHtml .= '<h4 style="border-bottom: 1px solid #26477b;text-align:center;color:#173961">'.$brand.' · SMK PGRI 2 Kediri</h4>';
             $cardHtml .= '<table style="border-spacing:3px 3px;">
             <tr>
               <td style="text-align:left">Nama Siswa</td>
-              <td> : ' . $nama . '</td>
+              <td> : '.$nama.'</td>
             </tr>
             <tr>
               <td style="text-align:left">Username</td>
-              <td> : ' . $email . '</td>
+              <td> : '.$email.'</td>
             </tr>
             <tr>
               <td style="text-align:left">Password</td>
-              <td> : ' . $nim . '</td>
+              <td> : '.$nim.'</td>
             </tr>
             <tr>
               <td style="text-align:left">Grup</td>
-              <td> : ' . $grup . '</td>
+              <td> : '.$grup.'</td>
             </tr>
             </table>';
             $cardHtml .= '</div>';
@@ -91,9 +93,9 @@ class KartuController extends Controller
             }
         }
 
-        return response($pdf->Output($namafile . '.pdf', 'S'), 200, [
+        return response($pdf->Output($namafile.'.pdf', 'S'), 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="' . $namafile . '.pdf"',
+            'Content-Disposition' => 'inline; filename="'.$namafile.'.pdf"',
         ]);
     }
 }

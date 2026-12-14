@@ -1,53 +1,48 @@
 @extends('layouts.topnav')
 
 @section('content')
-<div class="row">
-    <div class="col-sm-3">
-        <div class="box box-primary">
-            <div class="box-header with-border">
-                <h3 class="box-title">Navigasi Soal</h3>
-                <div class="box-tools pull-right">
-                    <button type="button" class="btn btn-box-tool" data-widget="collapse"><i class="fa fa-minus"></i></button>
-                </div>
-            </div>
-            <div class="box-body text-center" id="tampil_jawaban"></div>
-        </div>
+<header class="exam-heading exam-heading--timed">
+    <div>
+        <a href="{{ route('ujianessay.list') }}" class="auth-back"><i data-lucide="arrow-left" aria-hidden="true"></i> Daftar ujian esai</a>
+        <h1>{{ $ujian->nama_ujian_essay ?? 'Lembar soal esai' }}</h1>
     </div>
-    <div class="col-sm-9">
-        <form id="ujian" method="post">
-            @csrf
-            <input type="hidden" name="id" value="{{ $id_tes }}">
-            <div class="box box-primary">
-                <div class="box-header with-border">
-                    <h3 class="box-title"><span class="badge bg-blue">Soal #<span id="soalke"></span></span></h3>
-                    <div class="box-tools pull-right">
-                        <span class="badge bg-red">Sisa Waktu <span class="sisawaktu"></span></span>
-                        <button type="button" class="btn btn-box-tool" data-widget="collapse"><i class="fa fa-minus"></i></button>
-                    </div>
-                </div>
-                <div class="box-body">
-                    @foreach ($soal as $s)
-                        {!! $s->essay_soal !!}
-                    @endforeach
-                </div>
-                <div class="box-footer text-center">
-                    <a class="action back btn btn-info" rel="0" onclick="return back();"><i class="glyphicon glyphicon-chevron-left"></i> Back</a>
-                    <a class="ragu_ragu btn btn-warning" rel="1" onclick="return tidak_jawab();">Ragu-ragu</a>
-                    <a class="action next btn btn-info" rel="2" onclick="return next();"><i class="glyphicon glyphicon-chevron-right"></i> Next</a>
-                    <a class="selesai action submit btn btn-danger" onclick="return simpan_akhir();"><i class="glyphicon glyphicon-stop"></i> Selesai</a>
-                    <input type="hidden" name="jml_soal" id="jml_soal" value="{{ $no }}">
-                </div>
-            </div>
-        </form>
+    <div class="exam-clock">
+        <i data-lucide="clock-3" aria-hidden="true"></i>
+        <div><span>Sisa waktu</span><strong class="sisawaktu" role="timer" data-sisa="{{ $sisa_detik }}">{{ gmdate('H:i:s', $sisa_detik) }}</strong></div>
     </div>
+</header>
+<div class="callout callout-info">Ikuti arahan guru mengenai cara mengumpulkan jawaban esai.</div>
+
+<div class="exam-workspace essay-workspace">
+    <section class="essay-questions" aria-label="Soal esai">
+        @forelse ($soal as $item)
+            <article class="exam-question card" id="soal-{{ $loop->iteration }}">
+                <header class="exam-question-header"><h2>Soal {{ $loop->iteration }}</h2></header>
+                <div class="exam-question-body">
+                    {!! tampil_media($item->file_essay ? 'uploads/soalessay/'.$item->file_essay : null) !!}
+                    {!! $item->essay_soal !!}
+                </div>
+            </article>
+        @empty
+            <div class="callout callout-warning">Belum ada soal untuk ditampilkan. Hubungi pengawas ujian.</div>
+        @endforelse
+    </section>
+    @if ($soal->isNotEmpty())
+        <aside class="exam-navigator card" aria-labelledby="essay-navigator">
+            <div class="exam-navigator-heading"><h2 id="essay-navigator">Daftar soal</h2></div>
+            <nav class="exam-numbers" aria-label="Lompat ke soal">
+                @foreach ($soal as $item)
+                    <a class="btn btn-default" href="#soal-{{ $loop->iteration }}" aria-label="Soal {{ $loop->iteration }}">{{ $loop->iteration }}</a>
+                @endforeach
+            </nav>
+        </aside>
+    @endif
 </div>
 @endsection
 
 @push('scripts')
-<script type="text/javascript">
-    var base_url = "{{ url('/') }}/";
-    var id_tes = "{{ $id_tes }}";
-    var widget = $(".step");
-    var total_widget = widget.length;
+<script>
+    function waktuHabis() { window.location.assign(@js(route('ujianessay.list'))); }
+    $(function () { sisawaktu(); });
 </script>
 @endpush

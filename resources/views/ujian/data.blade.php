@@ -1,18 +1,18 @@
 @extends('layouts.dashboard')
 
 @section('content')
-<div class="box">
-    <div class="box-header with-border">
-        <h3 class="box-title">{{ $subjudul }}</h3>
-        <div class="box-tools pull-right">
-            <button type="button" class="btn btn-box-tool" data-widget="collapse"><i class="fa fa-minus"></i></button>
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{{ $subjudul }}</h2>
+        <div class="card-tools pull-right">
+            <button type="button" class="btn card-toggle" data-card-toggle aria-expanded="true" aria-label="Ciutkan panel"><i data-lucide="minus" aria-hidden="true"></i><i data-lucide="plus" aria-hidden="true"></i></button>
         </div>
     </div>
-    <div class="box-body">
-        <button type="button" onclick="bulk_delete()" class="btn btn-sm btn-flat btn-danger"><i class="fa fa-trash"></i> Bulk Delete</button>
+    <div class="card-body">
+        <button type="button" onclick="bulk_delete()" class="btn btn-sm btn-danger"><i class="fa fa-trash"></i> Bulk Delete</button>
         <div class="pull-right">
-            <a href="{{ route('ujian.add') }}" class="btn bg-purple btn-sm btn-flat"><i class="fa fa-file-text-o"></i> Ujian Baru</a>
-            <button type="button" onclick="reload_ajax()" class="btn btn-sm btn-flat bg-maroon"><i class="fa fa-refresh"></i> Reload</button>
+            <a href="{{ route('ujian.add') }}" class="btn bg-purple btn-sm"><i class="fa fa-file-text-o"></i> Ujian Baru</a>
+            <button type="button" onclick="reload_ajax()" class="btn btn-sm bg-maroon"><i class="fa fa-refresh"></i> Muat ulang</button>
         </div>
     </div>
     <form action="{{ route('ujian.delete') }}" method="post" id="bulk">

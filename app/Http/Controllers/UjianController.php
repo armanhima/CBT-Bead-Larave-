@@ -6,7 +6,6 @@ use App\Http\Controllers\Concerns\MilikDosen;
 use App\Http\Requests\Ujian\SaveUjianRequest;
 use App\Models\Dosen;
 use App\Models\HasilUjian;
-use App\Models\Mahasiswa;
 use App\Models\Soal;
 use App\Models\Ujian;
 use App\Services\DataTableService;
@@ -26,8 +25,7 @@ class UjianController extends Controller
     public function __construct(
         protected DataTableService $dataTables,
         protected UjianService $ujianService,
-    ) {
-    }
+    ) {}
 
     public function master(Request $request): View
     {
@@ -304,7 +302,7 @@ class UjianController extends Controller
         if (! $hasil) {
             $soal = $this->ujianService->getSoalForExam($ujian);
             $listIdSoal = $soal->pluck('id_soal')->implode(',');
-            $listJwSoal = $soal->map(fn ($d) => $d->id_soal . '::N')->implode(',');
+            $listJwSoal = $soal->map(fn ($d) => $d->id_soal.'::N')->implode(',');
 
             $request->session()->forget("exam_token_verified_{$ujian->id_ujian}");
             // Pemuatan berikutnya adalah pembukaan pertama, bukan buka ulang
@@ -359,24 +357,24 @@ class UjianController extends Controller
             }
             $path = 'uploads/bank_soal/';
             $vrg = ($arrJawab[$s->id_soal]['r'] ?? '') === '' ? 'N' : $arrJawab[$s->id_soal]['r'];
-            $html .= '<input type="hidden" name="id_soal_' . $no . '" value="' . $s->id_soal . '">';
-            $html .= '<input type="hidden" name="rg_' . $no . '" id="rg_' . $no . '" value="' . e($vrg) . '">';
-            $html .= '<div class="step oegh" id="widget_' . $no . '">';
-            $html .= '<div class="text-center"><div class="w-25">' . tampil_media($path . $s->file) . '</div></div>' . $s->soal . '<div class="funkyradio">';
+            $html .= '<input type="hidden" name="id_soal_'.$no.'" value="'.$s->id_soal.'">';
+            $html .= '<input type="hidden" name="rg_'.$no.'" id="rg_'.$no.'" value="'.e($vrg).'">';
+            $html .= '<div class="step oegh" id="widget_'.$no.'">';
+            $html .= '<div class="text-center"><div class="w-25">'.tampil_media($path.$s->file).'</div></div>'.$s->soal.'<div class="funkyradio">';
 
             for ($j = 0; $j < $jmlOpsi; $j++) {
-                $opsi = 'opsi_' . $arrOpsi[$j];
-                $file = 'file_' . $arrOpsi[$j];
+                $opsi = 'opsi_'.$arrOpsi[$j];
+                $file = 'file_'.$arrOpsi[$j];
                 $checked = ($arrJawab[$s->id_soal]['j'] ?? '') === strtoupper($arrOpsi[$j]) ? 'checked' : '';
                 $pilihanOpsi = ! empty($s->{$opsi}) ? $s->{$opsi} : '';
-                $tampilMediaOpsi = ! empty($s->{$file}) ? tampil_media($path . $s->{$file}) : '';
+                $tampilMediaOpsi = ! empty($s->{$file}) ? tampil_media($path.$s->{$file}) : '';
 
                 $html .= '<div class="funkyradio-success" onclick="return simpan_sementara();">
-                    <input type="radio" id="opsi_' . strtolower($arrOpsi[$j]) . '_' . $s->id_soal . '" name="opsi_' . $no . '" value="' . strtoupper($arrOpsi[$j]) . '" ' . $checked . '>
-                    <label for="opsi_' . strtolower($arrOpsi[$j]) . '_' . $s->id_soal . '">
-                        <div class="huruf_opsi">' . $arrOpsi[$j] . '</div>
-                        <p>' . $pilihanOpsi . '</p>
-                        <div class="w-25">' . $tampilMediaOpsi . '</div>
+                    <input type="radio" id="opsi_'.strtolower($arrOpsi[$j]).'_'.$s->id_soal.'" name="opsi_'.$no.'" value="'.strtoupper($arrOpsi[$j]).'" '.$checked.'>
+                    <label for="opsi_'.strtolower($arrOpsi[$j]).'_'.$s->id_soal.'">
+                        <div class="huruf_opsi">'.$arrOpsi[$j].'</div>
+                        <p>'.$pilihanOpsi.'</p>
+                        <div class="w-25">'.$tampilMediaOpsi.'</div>
                     </label>
                 </div>';
             }
@@ -389,10 +387,10 @@ class UjianController extends Controller
             $soalEssay = $this->ujianService->getSoalEssayForExam($ujian);
             if ($soalEssay->isNotEmpty()) {
                 $path = 'uploads/soalessay/';
-                $html2 .= '<div class="step hallo" id="widget_' . $no . '">';
+                $html2 .= '<div class="step hallo" id="widget_'.$no.'">';
                 $numb = 1;
                 foreach ($soalEssay as $se) {
-                    $html2 .= '<div class="text-center"><div class="w-25">' . tampil_media($path . $se->file_essay) . '</div></div>' . $numb . '. ' . $se->essay_soal . '<br><br>';
+                    $html2 .= '<div class="text-center"><div class="w-25">'.tampil_media($path.$se->file_essay).'</div></div>'.$numb.'. '.$se->essay_soal.'<br><br>';
                     $numb++;
                 }
                 $html2 .= '</div></div>';
@@ -405,12 +403,12 @@ class UjianController extends Controller
             'judul' => 'Ujian',
             'subjudul' => 'Lembar Ujian',
             'soal' => $hasil,
+            'nama_ujian' => $ujian->nama_ujian,
             'no' => $no,
             'html' => $html,
             'html2' => $html2,
             'id_tes' => Crypt::encryptString((string) $hasil->id),
             'sisa_detik' => max(0, strtotime($hasil->tgl_selesai) - time()),
-            'status_essay' => $ujian->status_essay,
         ]);
     }
 
@@ -436,12 +434,12 @@ class UjianController extends Controller
 
         $jawabanBaru = [];
         for ($i = 1; $i < $jmlSoal; $i++) {
-            if (! isset($input['id_soal_' . $i])) {
+            if (! isset($input['id_soal_'.$i])) {
                 continue;
             }
-            $jwb = isset($input['opsi_' . $i]) ? strtoupper((string) $input['opsi_' . $i]) : '';
-            $rg = isset($input['rg_' . $i]) && $input['rg_' . $i] === 'Y' ? 'Y' : 'N';
-            $jawabanBaru[(string) $input['id_soal_' . $i]] = [
+            $jwb = isset($input['opsi_'.$i]) ? strtoupper((string) $input['opsi_'.$i]) : '';
+            $rg = isset($input['rg_'.$i]) && $input['rg_'.$i] === 'Y' ? 'Y' : 'N';
+            $jawabanBaru[(string) $input['id_soal_'.$i]] = [
                 in_array($jwb, ['A', 'B', 'C', 'D', 'E'], true) ? $jwb : '',
                 $rg,
             ];
@@ -457,7 +455,7 @@ class UjianController extends Controller
             if ($jwb === '') {
                 $jwb = $jawabanLama;
             }
-            $listJawaban[] = $idSoal . ':' . $jwb . ':' . $rg;
+            $listJawaban[] = $idSoal.':'.$jwb.':'.$rg;
         }
 
         $tes->update(['list_jawaban' => implode(',', $listJawaban)]);

@@ -12,14 +12,14 @@
         <form action="{{ route('users.edit_info') }}" method="post" id="user_info">
             @csrf
             <input type="hidden" name="id" value="{{ $users->id }}">
-            <div class="box box-info">
-                <div class="box-header with-border">
-                    <h3 class="box-title">Data User</h3>
-                    <div class="box-tools pull-right">
-                        <button type="button" class="btn btn-box-tool" data-widget="collapse"><i class="fa fa-minus"></i></button>
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Data User</h2>
+                    <div class="card-tools pull-right">
+                        <button type="button" class="btn card-toggle" data-card-toggle aria-expanded="true" aria-label="Ciutkan panel"><i data-lucide="minus" aria-hidden="true"></i><i data-lucide="plus" aria-hidden="true"></i></button>
                     </div>
                 </div>
-                <div class="box-body pb-0">
+                <div class="card-body pb-0">
                     <div class="form-group">
                         <label for="username">Username</label>
                         <input type="text" name="username" class="form-control" value="{{ $users->username }}">
@@ -43,7 +43,7 @@
                         <small class="help-block"></small>
                     </div>
                 </div>
-                <div class="box-footer">
+                <div class="card-footer">
                     <button type="submit" id="btn-info" class="btn btn-info">Simpan</button>
                 </div>
             </div>
@@ -56,14 +56,14 @@
         <form action="{{ route('users.edit_level') }}" method="post" id="user_level">
             @csrf
             <input type="hidden" name="id" value="{{ $users->id }}">
-            <div class="box box-primary">
-                <div class="box-header with-border">
-                    <h3 class="box-title">Level</h3>
-                    <div class="box-tools pull-right">
-                        <button type="button" class="btn btn-box-tool" data-widget="collapse"><i class="fa fa-minus"></i></button>
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Level</h2>
+                    <div class="card-tools pull-right">
+                        <button type="button" class="btn card-toggle" data-card-toggle aria-expanded="true" aria-label="Ciutkan panel"><i data-lucide="minus" aria-hidden="true"></i><i data-lucide="plus" aria-hidden="true"></i></button>
                     </div>
                 </div>
-                <div class="box-body pb-0">
+                <div class="card-body pb-0">
                     <div class="form-group">
                         <label for="level">Level User</label>
                         <select id="level" name="level" class="form-control select2" style="width: 100%!important">
@@ -75,7 +75,7 @@
                         <small class="help-block"></small>
                     </div>
                 </div>
-                <div class="box-footer">
+                <div class="card-footer">
                     <button type="submit" id="btn-level" class="btn btn-primary">Simpan</button>
                 </div>
             </div>
@@ -84,14 +84,14 @@
         <form action="{{ route('users.edit_status') }}" method="post" id="user_status">
             @csrf
             <input type="hidden" name="id" value="{{ $users->id }}">
-            <div class="box box-success">
-                <div class="box-header with-border">
-                    <h3 class="box-title">Status</h3>
-                    <div class="box-tools pull-right">
-                        <button type="button" class="btn btn-box-tool" data-widget="collapse"><i class="fa fa-minus"></i></button>
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Status</h2>
+                    <div class="card-tools pull-right">
+                        <button type="button" class="btn card-toggle" data-card-toggle aria-expanded="true" aria-label="Ciutkan panel"><i data-lucide="minus" aria-hidden="true"></i><i data-lucide="plus" aria-hidden="true"></i></button>
                     </div>
                 </div>
-                <div class="box-body pb-0">
+                <div class="card-body pb-0">
                     <div class="form-group">
                         <label>
                             <input {{ (int) $users->active === 1 ? 'checked' : '' }} type="radio" name="status" value="1"> Aktif
@@ -102,7 +102,7 @@
                         <small class="help-block"></small>
                     </div>
                 </div>
-                <div class="box-footer">
+                <div class="card-footer">
                     <button type="submit" id="btn-status" class="btn btn-success">Simpan</button>
                 </div>
             </div>
@@ -115,14 +115,14 @@
         <form action="{{ route('users.change_password') }}" method="post" id="change_password">
             @csrf
             <input type="hidden" name="id" value="{{ $users->id }}">
-            <div class="box box-warning">
-                <div class="box-header with-border">
-                    <h3 class="box-title">Ubah Password</h3>
-                    <div class="box-tools pull-right">
-                        <button type="button" class="btn btn-box-tool" data-widget="collapse"><i class="fa fa-minus"></i></button>
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Ubah Password</h2>
+                    <div class="card-tools pull-right">
+                        <button type="button" class="btn card-toggle" data-card-toggle aria-expanded="true" aria-label="Ciutkan panel"><i data-lucide="minus" aria-hidden="true"></i><i data-lucide="plus" aria-hidden="true"></i></button>
                     </div>
                 </div>
-                <div class="box-body pb-0">
+                <div class="card-body pb-0">
                     <div class="form-group">
                         <label for="old">Password Lama</label>
                         <input type="password" placeholder="Password Lama" name="old" class="form-control">
@@ -139,11 +139,11 @@
                         <small class="help-block"></small>
                     </div>
                 </div>
-                <div class="box-footer">
-                    <button type="reset" class="btn btn-flat btn-default">
+                <div class="card-footer">
+                    <button type="reset" class="btn btn-default">
                         <i class="fa fa-rotate-left"></i> Reset
                     </button>
-                    <button type="submit" id="btn-pass" class="btn btn-flat btn-warning">Ganti Password</button>
+                    <button type="submit" id="btn-pass" class="btn btn-warning">Ganti Password</button>
                 </div>
             </div>
         </form>

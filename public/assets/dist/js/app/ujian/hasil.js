@@ -67,13 +67,13 @@ $(document).ready(function() {
         render: function(data, type, row, meta) {
           return `
                     <div class="text-center row">
-                        <a class="btn btn-xs bg-maroon m-1" href="${base_url}hasilujian/detail/${data}" >
+                        <a class="btn btn-xs btn-default m-1" href="${base_url}hasilujian/detail/${data}" >
                             <i class="fa fa-search"></i> Lihat Hasil
                         </a>
                     </div>
                      <div class="text-center">
                         <a class="btn btn-xs bg-blue" href="${base_url}hasilujian/cektidakikut?idujian=${data}" >
-                            <i class="fa fa-laptop"></i> tidakikut
+                            <i class="fa fa-users"></i> Tidak ikut
                         </a>
                     </div>
                     `;
@@ -93,8 +93,4 @@ $(document).ready(function() {
     }
   });
 });
-table
-  .buttons()
-  .container()
-  .appendTo("#hasil_wrapper .col-md-6:eq(0)");
 
