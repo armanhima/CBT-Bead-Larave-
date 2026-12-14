@@ -1,144 +1,126 @@
 @extends('layouts.dashboard')
 
 @section('content')
+@php
+    $displayName = $user->first_name ?: $user->username;
+    $isStudent = $user->isMahasiswa();
+    $action = match (true) {
+        $user->isAdmin() => ['hasilujian.index', 'Lihat hasil ujian'],
+        $user->isDosen() => ['ujian.master', 'Kelola ujian'],
+        $user->isSpp() => ['users.listsiswa', 'Kelola status akun'],
+        default => ['ujian.list', 'Lihat ujian saya'],
+    };
+    $description = match (true) {
+        $user->isAdmin() => 'Kelola data sekolah dan pantau hasil ujian di satu tempat.',
+        $user->isDosen() => 'Siapkan soal, atur jadwal, dan periksa hasil ujian kelas Anda.',
+        $user->isSpp() => 'Periksa data siswa dan status akses akun ujian.',
+        default => 'Cek jadwal dan siapkan token dari pengawas sebelum mulai.',
+    };
+    $links = match (true) {
+        $user->isAdmin() => [
+            ['users.index', 'shield-check', 'Pengguna', 'Atur akun, peran, dan status akses'],
+            ['soal.index', 'list-checks', 'Bank soal pilihan ganda', 'Periksa soal dan media pendukung'],
+            ['hasilujian.index', 'chart-no-axes-column', 'Hasil ujian', 'Lihat nilai dan ekspor rekap'],
+        ],
+        $user->isDosen() => [
+            ['soal.index', 'list-checks', 'Bank soal pilihan ganda', 'Tambah soal atau impor dari Excel'],
+            ['soalessay.index', 'file-text', 'Bank soal esai', 'Kelola soal esai dan media'],
+            ['hasilujian.index', 'chart-no-axes-column', 'Hasil ujian', 'Lihat nilai siswa dan ekspor rekap'],
+        ],
+        $user->isSpp() => [
+            ['users.listsiswa', 'user-round-check', 'Status akun siswa', 'Aktifkan atau nonaktifkan akses'],
+            ['mahasiswa.index', 'users', 'Data siswa', 'Periksa data dan kelola akun siswa'],
+        ],
+        default => [
+            ['ujian.list', 'clipboard-list', 'Pilihan ganda', 'Lihat jadwal atau lanjutkan ujian'],
+            ['ujianessay.list', 'file-pen-line', 'Esai', 'Lihat jadwal dan lembar soal esai'],
+        ],
+    };
+    $details = match (true) {
+        $user->isDosen() => [
+            'Nama' => $dosen->nama_dosen ?? $displayName,
+            'NIP' => $dosen->nip ?? '—',
+            'Email' => $dosen->email ?? $user->email,
+            'Mata pelajaran' => $dosen->matkul?->nama_matkul ?? '—',
+            'Kelas' => $kelas->map(fn ($item) => $item->nama_kelas.' '.$item->nama_jurusan)->implode(', ') ?: '—',
+        ],
+        $isStudent => [
+            'Nama' => $mahasiswa->nama ?? $displayName,
+            'Nomor siswa' => $mahasiswa->nim ?? '—',
+            'Email' => $mahasiswa->email ?? $user->email,
+            'Program keahlian' => $mahasiswa->nama_jurusan ?? '—',
+            'Kelas' => $mahasiswa->nama_kelas ?? '—',
+        ],
+        default => [
+            'Nama' => trim($user->first_name.' '.$user->last_name) ?: $displayName,
+            'Username' => $user->username,
+            'Email' => $user->email,
+        ],
+    };
+    $metricIcons = ['graduation-cap', 'school', 'contact-round', 'users'];
+@endphp
+
+<header class="dashboard-hero">
+    <div class="dashboard-hero-content">
+        <h1>Halo, {{ $displayName }}.</h1>
+        <p>{{ $description }}</p>
+        <a href="{{ route($action[0]) }}" class="btn hero-action">{{ $action[1] }} <i data-lucide="arrow-up-right" aria-hidden="true"></i></a>
+    </div>
+    <div class="dashboard-hero-art" aria-hidden="true">
+        <span></span><span></span><span><i data-lucide="clipboard-check"></i></span>
+    </div>
+</header>
+
 @if ($user->isAdmin())
-    <div class="row">
-        @foreach ($info_box as $info)
-            <div class="col-lg-3 col-xs-6">
-                <div class="small-box bg-{{ $info->box }}">
-                    <div class="inner">
-                        <h3>{{ $info->total }}</h3>
-                        <p>{{ $info->title }}</p>
-                    </div>
-                    <div class="icon">
-                        <i class="fa fa-{{ $info->icon }}"></i>
-                    </div>
-                    <a href="{{ $info->url }}" class="small-box-footer">
-                        More info <i class="fa fa-arrow-circle-right"></i>
-                    </a>
-                </div>
-            </div>
+<section aria-labelledby="school-overview" class="dashboard-section">
+    <h2 id="school-overview">Ringkasan sekolah</h2>
+    <div class="dashboard-metrics">
+        @foreach ($info_box as $index => $info)
+            <a class="metric-card" href="{{ $info->url }}">
+                <span class="metric-top"><i data-lucide="{{ $metricIcons[$index] }}" aria-hidden="true"></i><i data-lucide="arrow-up-right" aria-hidden="true"></i></span>
+                <span class="metric-value">{{ number_format($info->total, 0, ',', '.') }}</span>
+                <span class="metric-label">{{ $info->title }}</span>
+            </a>
         @endforeach
     </div>
+</section>
+@endif
 
-@elseif ($user->isDosen())
-    <div class="row">
-        <div class="col-sm-4">
-            <div class="box box-default">
-                <div class="box-header with-border">
-                    <h3 class="box-title">Informasi Akun</h3>
-                </div>
-                <table class="table table-hover">
-                    <tr>
-                        <th>Nama</th>
-                        <td>{{ $dosen->nama_dosen ?? '-' }}</td>
-                    </tr>
-                    <tr>
-                        <th>NIP</th>
-                        <td>{{ $dosen->nip ?? '-' }}</td>
-                    </tr>
-                    <tr>
-                        <th>Email</th>
-                        <td>{{ $dosen->email ?? '-' }}</td>
-                    </tr>
-                    <tr>
-                        <th>Mata Kuliah</th>
-                        <td>{{ $dosen->matkul?->nama_matkul ?? '-' }}</td>
-                    </tr>
-                    <tr>
-                        <th>Daftar Kelas</th>
-                        <td>
-                            <ol class="pl-4">
-                                @foreach ($kelas as $k)
-                                    <li>{{ $k->nama_kelas }} {{ $k->nama_jurusan }}</li>
-                                @endforeach
-                            </ol>
-                        </td>
-                    </tr>
-                </table>
-            </div>
+<div class="dashboard-columns">
+    <section class="dashboard-section" aria-labelledby="quick-links">
+        <h2 id="quick-links">{{ $isStudent ? 'Ujian saya' : 'Akses cepat' }}</h2>
+        <div class="shortcut-list">
+            @foreach ($links as [$routeName, $icon, $label, $caption])
+                <a href="{{ route($routeName) }}" class="shortcut-link">
+                    <span class="shortcut-icon"><i data-lucide="{{ $icon }}" aria-hidden="true"></i></span>
+                    <span><strong>{{ $label }}</strong><small>{{ $caption }}</small></span>
+                    <i data-lucide="chevron-right" aria-hidden="true"></i>
+                </a>
+            @endforeach
         </div>
-        <div class="col-sm-8">
-            <div class="box box-solid">
-                <div class="box-header bg-purple">
-                    <h3 class="box-title">Pemberitahuan</h3>
-                </div>
-                <div class="box-body">
-                    <p>Ada beberapa hal yang perlu diberitahukan untuk pengisian Soal</p>
-                    <ul class="pl-4">
-                        <li>Sesuaikan ID Guru dan ID Matpel jika melakukan penambahan dengan metode Import</li>
-                        <li>Kode untuk Ujian akan sama di semua Matpel</li>
-                        <li>Hasil Ujian bisa Dicetak Per Kelas dan Per Matpel</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </div>
+    </section>
 
-@elseif ($user->isSpp())
-    <div class="row">
-        <div class="col-sm-4">
-            <div class="box box-default">
-                <div class="box-header with-border">
-                    <h3 class="box-title">Informasi Akun</h3>
-                </div>
-            </div>
+    <section class="dashboard-section" aria-labelledby="profile-heading">
+        <h2 id="profile-heading">Informasi akun</h2>
+        <div class="profile-overview">
+            <dl>
+                @foreach ($details as $label => $detail)
+                    <div><dt>{{ $label }}</dt><dd>{{ $detail ?: '—' }}</dd></div>
+                @endforeach
+            </dl>
+            <a href="{{ route('users.edit', $user->id) }}">Buka profil <i data-lucide="arrow-right" aria-hidden="true"></i></a>
         </div>
-    </div>
+    </section>
+</div>
 
-@else
-    <div class="row">
-        <div class="col-sm-4">
-            <div class="box box-default">
-                <div class="box-header with-border">
-                    <h3 class="box-title">Informasi Akun</h3>
-                </div>
-                <table class="table table-hover">
-                    <tr>
-                        <th>NIM</th>
-                        <td>{{ $mahasiswa->nim ?? '-' }}</td>
-                    </tr>
-                    <tr>
-                        <th>Nama</th>
-                        <td>{{ $mahasiswa->nama ?? '-' }}</td>
-                    </tr>
-                    <tr>
-                        <th>Jenis Kelamin</th>
-                        <td>{{ ($mahasiswa->jenis_kelamin ?? '') === 'L' ? 'Laki-laki' : 'Perempuan' }}</td>
-                    </tr>
-                    <tr>
-                        <th>Email</th>
-                        <td>{{ $mahasiswa->email ?? '-' }}</td>
-                    </tr>
-                    <tr>
-                        <th>Jurusan</th>
-                        <td>{{ $mahasiswa->nama_jurusan ?? '-' }}</td>
-                    </tr>
-                    <tr>
-                        <th>Kelas</th>
-                        <td>{{ $mahasiswa->nama_kelas ?? '-' }}</td>
-                    </tr>
-                </table>
-            </div>
-        </div>
-        <div class="col-sm-8">
-            <div class="box box-solid">
-                <div class="box-header bg-purple">
-                    <h3 class="box-title">Pemberitahuan</h3>
-                </div>
-                <div class="box-body">
-                    <p style="font-weight: bold;font-size:18px">Beberapa Peraturan Ujian yang Sangat Perlu Diperhatikan dan Dilakukan Oleh Peserta :</p>
-                    <ul class="pl-4" style="font-size:16px;line-height:2em">
-                        <li>Gunakan Token Kode yang Telah disediakan Oleh Panitia untuk Memulai Ujian</li>
-                        <li>Jangan Meninggalkan Halaman (Menutup Browser/Membuka Tab Baru) Secara Sengaja Agar Ujian Tidak Berakhir</li>
-                        <li>Pastikan Semua Soal Dijawab Sebelum Submit Akhir/Selesai Ujian</li>
-                        <li>Tombol <b>Selesai</b> Akan Muncul Jika Semua Soal Telah Terisi Jawabannya</li>
-                        <li>Jawaban Soal Essay ditulis di Kertas Yang Telah Disediakan Pengawas</li>
-                        <li>Tidak Boleh Saling Contek dengan Peserta Lain</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </div>
+@if ($isStudent)
+    <section class="callout callout-info dashboard-rules" aria-labelledby="exam-rules">
+        <h2 id="exam-rules">Sebelum mengikuti ujian</h2>
+        <ol>
+            <li>Siapkan token dari pengawas dan periksa jadwal ujian.</li>
+            <li>Tetap di lembar ujian selama mengerjakan.</li>
+            <li>Periksa kembali jawaban sebelum mengumpulkan ujian.</li>
+        </ol>
+    </section>
 @endif
 @endsection

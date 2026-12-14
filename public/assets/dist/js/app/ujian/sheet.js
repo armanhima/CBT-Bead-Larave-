@@ -1,319 +1,178 @@
-$(document).ready(function () {
-    $("#simpanterakhir").hide();
-    var t = $('.sisawaktu');
-    if (t.length) {
-        sisawaktu(t.data('time'), '0');
+let currentQuestion = 1;
+let saveQueue = Promise.resolve();
+let retrySave = null;
+let examClosed = false;
+let finishing = false;
+
+$(function () {
+    const questions = $('.step');
+    if (!questions.length) {
+        $('.exam-actions, .exam-finish').hide();
+        $('.exam-question-body').text('Belum ada soal untuk ditampilkan. Hubungi pengawas ujian.');
+        return;
     }
 
-    buka(1);
-    simpan_sementara();
-
-    widget = $(".step");
-    btnnext = $(".next");
-    btnback = $(".back");
-    btnsubmit = $(".submit");
-
-    $(".step, .back, .selesai").hide();
-    $("#widget_1").show();
-
-    // Simpan ke server setiap kali opsi dipilih, bukan hanya saat pindah soal
-    $("#ujian").on("change", "input[type=radio]", function () {
-        simpan();
+    showQuestion(1);
+    sisawaktu($('.sisawaktu').data('time'));
+    $('#ujian').on('change', 'input[type=radio]', function () {
+        simpan_sementara();
+        saveAnswer();
+    });
+    $('[data-exam-step]').on('click', function () {
+        showQuestion(currentQuestion + (this.dataset.examStep === 'next' ? 1 : -1), true);
+    });
+    $('.ragu_ragu').on('click', function () {
+        const flag = $('#rg_' + currentQuestion);
+        flag.val(flag.val() === 'Y' ? 'N' : 'Y');
+        updateFlag();
+        simpan_sementara();
+        saveAnswer();
+    });
+    $('#tampil_jawaban').on('click', 'button[data-question]', function () {
+        showQuestion(Number(this.dataset.question), true);
     });
 });
 
-function getFormData($form) {
-    var unindexed_array = $form.serializeArray();
-    var indexed_array = {};
-    $.map(unindexed_array, function (n, i) {
-        indexed_array[n['name']] = n['value'];
-    });
-    return indexed_array;
-}
+function showQuestion(number, moveFocus = false) {
+    const question = $('#widget_' + number);
+    if (!question.length) return;
 
-function buka(id_widget) {
-    $(".next").attr('rel', (id_widget + 1));
-    $(".back").attr('rel', (id_widget - 1));
-    $(".ragu_ragu").attr('rel', (id_widget));
-    cek_status_ragu(id_widget);
-    cek_terakhir(id_widget);
+    currentQuestion = number;
+    $('.step').hide();
+    question.show();
+    const isEssay = question.hasClass('hallo');
+    $('#question-label').text(isEssay ? 'Esai' : 'Soal');
+    $('#soalke').text(isEssay ? '' : number);
+    $('.back').prop('disabled', number === 1);
+    $('.next').prop('disabled', number === $('.step').length);
+    updateFlag();
+    simpan_sementara();
 
-    var f_asal = $("#ujian");
-    var form = getFormData(f_asal);
-    var jml_soal = form.jml_soal;
-    jml_soal = parseInt(jml_soal);
-
-    if (id_widget == jml_soal && status_essay=="1") {
-        $("#soalke").html("Essay");
-    } else {
-        $("#soalke").html(id_widget);
-    }
-
-
-    $(".step").hide();
-    $("#widget_" + id_widget).show();
-
-    simpan();
-}
-
-function next() {
-    var berikutnya = $(".next").attr('rel');
-    berikutnya = parseInt(berikutnya);
-    berikutnya = berikutnya > total_widget ? total_widget : berikutnya;
-
-    var f_asal = $("#ujian");
-    var form = getFormData(f_asal);
-    var jml_soal = form.jml_soal;
-    jml_soal = parseInt(jml_soal);
-
-    if (berikutnya == jml_soal && status_essay=="1") {
-        $("#soalke").html("Essay");
-    } else {
-        $("#soalke").html(berikutnya);
-    }
-
-
-
-    $(".next").attr('rel', (berikutnya + 1));
-    $(".back").attr('rel', (berikutnya - 1));
-    $(".ragu_ragu").attr('rel', (berikutnya));
-    cek_status_ragu(berikutnya);
-    cek_terakhir(berikutnya);
-
-    var sudah_akhir = berikutnya == total_widget ? 1 : 0;
-
-    $(".step").hide();
-    $("#widget_" + berikutnya).show();
-
-    if (sudah_akhir == 1) {
-        $(".back").show();
-        $(".next").hide();
-    } else if (sudah_akhir == 0) {
-        $(".next").show();
-        $(".back").show();
-    }
-
-    simpan();
-}
-
-function back() {
-    var back = $(".back").attr('rel');
-    back = parseInt(back);
-    back = back < 1 ? 1 : back;
-
-    $("#soalke").html(back);
-
-    $(".back").attr('rel', (back - 1));
-    $(".next").attr('rel', (back + 1));
-    $(".ragu_ragu").attr('rel', (back));
-    cek_status_ragu(back);
-    cek_terakhir(back);
-
-    $(".step").hide();
-    $("#widget_" + back).show();
-
-    var sudah_awal = back == 1 ? 1 : 0;
-
-    $(".step").hide();
-    $("#widget_" + back).show();
-
-    if (sudah_awal == 1) {
-        $(".back").hide();
-        $(".next").show();
-    } else if (sudah_awal == 0) {
-        $(".next").show();
-        $(".back").show();
-    }
-
-    simpan();
-}
-
-function tidak_jawab() {
-    var id_step = $(".ragu_ragu").attr('rel');
-    var status_ragu = $("#rg_" + id_step).val();
-
-    if (status_ragu == "N") {
-        $("#rg_" + id_step).val('Y');
-        $("#btn_soal_" + id_step).removeClass('btn-success');
-        $("#btn_soal_" + id_step).addClass('btn-warning');
-
-    } else {
-        $("#rg_" + id_step).val('N');
-        $("#btn_soal_" + id_step).removeClass('btn-warning');
-        $("#btn_soal_" + id_step).addClass('btn-success');
-    }
-
-    cek_status_ragu(id_step);
-
-    simpan();
-}
-
-function cek_status_ragu(id_soal) {
-    var status_ragu = $("#rg_" + id_soal).val();
-
-    if (status_ragu == "N") {
-        $(".ragu_ragu").html('Ragu');
-    } else {
-        $(".ragu_ragu").html('Tidak Ragu');
+    if (moveFocus) {
+        $('#question-title')[0].focus({ preventScroll: true });
+        $('#question-title')[0].scrollIntoView({ block: 'nearest' });
     }
 }
 
-function cek_terakhir(id_soal) {
-    var jml_soal = $("#jml_soal").val();
-    jml_soal = (parseInt(jml_soal));
-
-
-
-    if (jml_soal === id_soal) {
-        $('.next').hide();
-        $(".back").show();
-        // $(".selesai, .back").show();
-    } else {
-        $('.next').show();
-        // $(".selesai, .back").hide();
-        $(" .back").hide();
-    }
+function updateFlag() {
+    const flag = $('#rg_' + currentQuestion);
+    $('.ragu_ragu').prop('disabled', !flag.length).attr('aria-pressed', String(flag.val() === 'Y'));
 }
 
 function simpan_sementara() {
-    var f_asal = $("#ujian");
-    var form = getFormData(f_asal);
-    //form = JSON.stringify(form);
-    var jml_soal = form.jml_soal;
-    jml_soal = parseInt(jml_soal);
+    const buttons = [];
+    let answered = 0;
+    let questionCount = 0;
 
-    var hasil_jawaban = "";
-    var ceklengkap = 0;
-    if(status_essay=="0"){
-        jml_soal = jml_soal - 1;
-    }
-
-    for (var i = 1; i <= jml_soal; i++) {
-        var idx = 'opsi_' + i;
-        var idx2 = 'rg_' + i;
-        var jawab = form[idx];
-        var ragu = form[idx2];
-        var text = i;
-        if(status_essay=="1"){
-            if (i == jml_soal) {
-                text = "Essay";
-            }
-        }
-
-        if (jawab != undefined) {
-            if (ragu == "Y") {
-                if (jawab == "-") {
-                    hasil_jawaban += '<a id="btn_soal_' + (i) + '" class="btn btn-default btn_soal btn-sm" onclick="return buka(' + (i) + ');">' + (text) + ". " + jawab + "</a>";
-                } else {
-                    hasil_jawaban += '<a id="btn_soal_' + (i) + '" class="btn btn-warning btn_soal btn-sm" onclick="return buka(' + (i) + ');">' + (text) + ". " + jawab + "</a>";
-                }
-            } else {
-                if (jawab == "-") {
-                    hasil_jawaban += '<a id="btn_soal_' + (i) + '" class="btn btn-default btn_soal btn-sm" onclick="return buka(' + (i) + ');">' + (text) + ". " + jawab + "</a>";
-                } else {
-                    hasil_jawaban += '<a id="btn_soal_' + (i) + '" class="btn btn-success btn_soal btn-sm" onclick="return buka(' + (i) + ');">' + (text) + ". " + jawab + "</a>";
-                }
-            }
-            ceklengkap = ceklengkap + 1;
-        } else {
-            hasil_jawaban += '<a id="btn_soal_' + (i) + '" class="btn btn-default btn_soal btn-sm" onclick="return buka(' + (i) + ');">' + (text) + ". -</a>";
-        }
-    }
-    ceklengkap = parseInt(ceklengkap);
-    if (ceklengkap == jml_soal - 1) {
-        var t = $('.sisawaktu');
-        if (t.length) {
-            sisawaktu(t.data('time'), 'lengkap');
-        }
-    }
-    $("#tampil_jawaban").html('<div id="yes"></div>' + hasil_jawaban);
-}
-
-var retrySimpan = null;
-var ujianDitutup = false;
-var sedangSelesai = false;
-
-function status_simpan(jenis, teks) {
-    $("#status_simpan")
-        .removeClass("bg-green bg-red bg-gray")
-        .addClass(jenis)
-        .text(teks);
-}
-
-function tutup_ujian(pesan) {
-    if (ujianDitutup) return;
-    ujianDitutup = true;
-    alert(pesan);
-    window.location.href = base_url + 'ujian/list';
-}
-
-function simpan() {
-    simpan_sementara();
-    var form = $("#ujian");
-
-    return $.ajax({
-        type: "POST",
-        url: base_url + "ujian/simpan_satu",
-        data: form.serialize(),
-        dataType: 'json'
-    }).done(function (data) {
-        if (data.status) {
-            status_simpan("bg-green", "Jawaban tersimpan");
-        } else if (data.selesai) {
-            tutup_ujian(data.msg);
-        } else {
-            status_simpan("bg-red", data.msg || "Gagal menyimpan");
-        }
-    }).fail(function () {
-        // Koneksi putus / sesi habis: beri tahu peserta & coba lagi otomatis
-        status_simpan("bg-red", "Gagal menyimpan! Periksa koneksi / lapor pengawas");
-        if (!retrySimpan) {
-            retrySimpan = setTimeout(function () {
-                retrySimpan = null;
-                simpan();
-            }, 5000);
-        }
-    });
-}
-
-function selesai(otomatis) {
-    if (sedangSelesai || ujianDitutup) return;
-    sedangSelesai = true;
-    status_simpan("bg-gray", "Mengirim jawaban...");
-
-    // Jawaban terakhir harus sudah sampai server sebelum ujian diakhiri
-    simpan().always(function () {
-        ajaxcsrf();
-        $.ajax({
-            type: "POST",
-            url: base_url + "ujian/simpan_akhir",
-            data: { id: id_tes },
-            dataType: 'json'
-        }).done(function (r) {
-            if (ujianDitutup) return; // sudah ditutup & dialihkan oleh tutup_ujian()
-            if (r.status) {
-                ujianDitutup = true;
-                if (otomatis) {
-                    alert('Waktu ujian telah habis! Jawaban Anda sudah terkirim.');
-                }
-                window.location.href = base_url + 'ujian/list';
-            } else {
-                sedangSelesai = false;
-                alert(r.msg || 'Gagal mengakhiri ujian, silakan coba lagi.');
-            }
-        }).fail(function () {
-            sedangSelesai = false;
-            status_simpan("bg-red", "Gagal mengirim! Periksa koneksi / lapor pengawas");
-            if (otomatis) {
-                // Waktu habis: terus coba kirim sampai berhasil
-                setTimeout(function () {
-                    selesai(true);
-                }, 5000);
-            } else {
-                alert('Gagal mengirim jawaban. Periksa koneksi internet lalu tekan Selesai lagi. Jawaban yang sudah tersimpan tetap aman.');
-            }
+    $('.step').each(function (index) {
+        const number = index + 1;
+        const essay = this.classList.contains('hallo');
+        const answer = $('input[name="opsi_' + number + '"]:checked').val();
+        const flagged = $('#rg_' + number).val() === 'Y';
+        if (!essay) questionCount++;
+        if (answer) answered++;
+        const status = flagged ? 'warning' : answer ? 'success' : 'default';
+        const label = essay ? 'Esai' : 'Soal ' + number;
+        const stateLabel = essay ? '' : flagged ? ', ragu-ragu' : answer ? ', terjawab' : ', belum dijawab';
+        const button = $('<button>', {
+            type: 'button',
+            class: 'btn btn-' + status,
+            'data-question': number,
+            'aria-label': label + stateLabel,
+            text: essay ? 'Esai' : number
         });
+        if (number === currentQuestion) button.attr('aria-current', 'step');
+        buttons.push(button);
     });
+
+    const nav = $('#tampil_jawaban');
+    const focusedQuestion = nav.find(':focus').data('question');
+    nav.empty().append(buttons);
+    if (focusedQuestion) nav.find('[data-question="' + focusedQuestion + '"]').trigger('focus');
+    $('#exam-progress').text(answered + ' / ' + questionCount + ' terjawab');
+    $('#exam-progress-bar').attr({ max: Math.max(1, questionCount), value: answered });
+}
+
+function examStatus(style, message) {
+    $('#status_simpan').removeClass('bg-green bg-red bg-gray').addClass(style).text(message);
+}
+
+function persistAnswers() {
+    const data = $('#ujian').serialize();
+    const request = saveQueue.then(function () {
+        if (examClosed) return { selesai: true };
+        return $.ajax({ method: 'POST', url: base_url + 'ujian/simpan_satu', data, dataType: 'json' });
+    });
+    saveQueue = request.catch(function () {});
+    return request;
+}
+
+function scheduleSaveRetry() {
+    if (retrySave || examClosed) return;
+    retrySave = setTimeout(function () {
+        retrySave = null;
+        saveAnswer();
+    }, 5000);
+}
+
+async function saveAnswer() {
+    if (examClosed || finishing) return;
+    examStatus('bg-gray', 'Menyimpan…');
+    try {
+        const response = await persistAnswers();
+        if (finishing || examClosed) return;
+        if (response.status) {
+            clearTimeout(retrySave);
+            retrySave = null;
+            examStatus('bg-green', 'Jawaban tersimpan');
+        } else if (response.selesai) {
+            closeExam(response.msg);
+        } else {
+            examStatus('bg-red', response.msg || 'Gagal menyimpan');
+        }
+    } catch {
+        if (finishing || examClosed) return;
+        examStatus('bg-red', 'Koneksi terputus. Mencoba menyimpan lagi…');
+        scheduleSaveRetry();
+    }
+}
+
+function closeExam(message) {
+    if (examClosed) return;
+    examClosed = true;
+    const redirect = () => window.location.assign(base_url + 'ujian/list');
+    if (message) Swal({ title: 'Ujian selesai', text: message, type: 'info', confirmButtonText: 'Kembali ke daftar ujian' }).then(redirect);
+    else redirect();
+}
+
+async function selesai(automatic = false) {
+    if (finishing || examClosed) return;
+    finishing = true;
+    const submit = $('.exam-finish');
+    submit.prop('disabled', true);
+    const examControls = document.querySelectorAll('.exam-question-body, .exam-actions, .exam-numbers');
+    examControls.forEach(control => { control.inert = true; });
+    examStatus('bg-gray', 'Mengirim jawaban…');
+
+    try {
+        const saved = await persistAnswers();
+        if (saved.selesai) {
+            closeExam(saved.msg);
+            return;
+        }
+        if (!saved.status) throw new Error(saved.msg || 'Jawaban belum tersimpan.');
+
+        const result = await $.post(base_url + 'ujian/simpan_akhir', { id: id_tes }, null, 'json');
+        if (!result.status) throw new Error(result.msg || 'Jawaban belum terkirim.');
+        closeExam(automatic ? 'Waktu habis. Jawaban Anda sudah terkirim.' : '');
+    } catch {
+        examStatus('bg-red', 'Gagal mengirim. Periksa koneksi lalu coba lagi.');
+        if (automatic) setTimeout(() => selesai(true), 5000);
+    } finally {
+        finishing = false;
+        submit.prop('disabled', examClosed);
+        if (!examClosed && !automatic) examControls.forEach(control => { control.inert = false; });
+    }
 }
 
 function waktuHabis() {
@@ -321,8 +180,17 @@ function waktuHabis() {
 }
 
 function simpan_akhir() {
-    simpan();
-    if (confirm('Yakin ingin mengakhiri tes?')) {
-        selesai();
-    }
+    if (finishing || examClosed) return;
+    const progress = $('#exam-progress-bar')[0];
+    const remaining = progress.max - progress.value;
+    Swal({
+        title: 'Kumpulkan ujian?',
+        text: remaining > 0 ? remaining + ' soal belum dijawab.' : 'Setelah dikumpulkan, jawaban tidak bisa diubah.',
+        type: 'question',
+        showCancelButton: true,
+        cancelButtonText: 'Lanjut mengerjakan',
+        confirmButtonText: 'Kumpulkan'
+    }).then(result => {
+        if (result.value) selesai();
+    });
 }

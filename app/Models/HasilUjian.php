@@ -23,6 +23,7 @@ class HasilUjian extends Model
         'tgl_mulai',
         'tgl_selesai',
         'status',
+        'jml_buka_ulang',
     ];
 
     protected function casts(): array

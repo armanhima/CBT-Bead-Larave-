@@ -1,38 +1,38 @@
-$(document).ready(function () {
-    ajaxcsrf();
+$(function () {
+    const clock = $('.countdown');
+    if (clock.length) countdown(clock.data('time'));
 
-    $('#btncek').on('click', function () {
-        var token = $('#token').val();
-        var idUjian = $(this).data('id');
-        if (token === '') {
-            Swal('Gagal', 'Token harus diisi', 'error');
-        } else {
-            var key = $('#id_ujian').data('key');
-            $.ajax({
-                url: base_url + 'ujian/cektoken/',
-                type: 'POST',
-                data: {
-                    id_ujian: idUjian,
-                    token: token
-                },
-                cache: false,
-                success: function (result) {
-                    Swal({
-                        "type": result.status ? "success" : "error",
-                        "title": result.status ? "Berhasil" : "Gagal",
-                        "text": result.status ? "Token Benar" : "Token Salah"
-                    }).then((data) => {
-                        if(result.status){
-                            location.href = base_url + 'ujian/?key=' + key;
-                        }
-                    });
-                }
-            });
+    $('#exam-token-form').on('submit', function (event) {
+        event.preventDefault();
+        const form = $(this);
+        const button = $('#btncek');
+        const input = $('#token');
+        const feedback = $('#token-feedback');
+        const token = input.val().trim();
+        if (button.prop('disabled')) return;
+        if (!token) {
+            input.attr('aria-invalid', 'true').trigger('focus');
+            feedback.text('Masukkan token dari pengawas.');
+            return;
         }
-    });
 
-    var time = $('.countdown');
-    if (time.length) {
-        countdown(time.data('time'));
-    }
+        input.attr('aria-invalid', 'false');
+        feedback.text('Memeriksa token…');
+        button.prop('disabled', true);
+
+        $.post(form.attr('action'), { [form.data('id-field')]: form.data('exam-id'), token })
+            .done(function (response) {
+                if (response.status) {
+                    window.location.assign(form.data('sheet-url') + '?key=' + response.key);
+                    return;
+                }
+                feedback.text(response.msg || 'Token tidak dapat digunakan.');
+                input.attr('aria-invalid', 'true').trigger('focus');
+                button.prop('disabled', false);
+            })
+            .fail(function () {
+                feedback.text('Token gagal diperiksa. Periksa koneksi lalu coba lagi.');
+                button.prop('disabled', false);
+            });
+    });
 });

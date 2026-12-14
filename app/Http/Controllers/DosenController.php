@@ -113,7 +113,7 @@ class DosenController extends Controller
 
     public function createUser(Request $request): JsonResponse
     {
-        $id = (int) $request->query('id');
+        $id = (int) $request->input('id');
         $dosen = Dosen::findOrFail($id);
 
         $nama = explode(' ', trim($dosen->nama_dosen));

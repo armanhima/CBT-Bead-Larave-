@@ -16,6 +16,7 @@ class SoalEssay extends Model
     protected $fillable = [
         'dosen_id',
         'matkul_id',
+        'bab',
         'essay_soal',
         'file_essay',
         'tipe_file_essay',

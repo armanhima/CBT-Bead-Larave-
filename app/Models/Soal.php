@@ -16,6 +16,7 @@ class Soal extends Model
     protected $fillable = [
         'dosen_id',
         'matkul_id',
+        'bab',
         'bobot',
         'file',
         'tipe_file',

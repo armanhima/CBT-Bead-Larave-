@@ -67,12 +67,13 @@ class EnsureExamSession
                 ->first();
 
             if (! $hasil) {
-                $now = time();
-                $mulai = strtotime($ujian->tgl_mulai);
-                $terlambat = strtotime($ujian->terlambat);
-
-                if (! $request->session()->get("exam_token_verified_{$ujianId}") || $now < $mulai || $now >= $terlambat) {
+                // Memulai ujian baru: wajib sudah lolos token & masih dalam jadwal.
+                // Melanjutkan ujian yang sudah berjalan (refresh/crash) tidak perlu token lagi.
+                if (! $request->session()->has("exam_token_verified_{$ujianId}")) {
                     return redirect()->route('ujian.token', ['id' => $ujianId]);
+                }
+                if ($this->ujianService->alasanTidakBisaMulai($ujian, 300) !== null) {
+                    return redirect()->route('ujian.list');
                 }
             } else {
                 if ($hasil->status !== 'Y' || $this->ujianService->waktuHabis($hasil)) {

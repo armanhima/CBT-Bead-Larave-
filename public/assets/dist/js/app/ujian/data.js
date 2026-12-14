@@ -137,7 +137,7 @@ $(document).ready(function () {
     $(this).attr("disabled", "disabled").children().addClass("fa-spin");
     $.ajax({
       url: base_url + "ujian/refresh_token/" + id,
-      type: "get",
+      type: "post",
       dataType: "json",
       success: function (data) {
         if (data.status) {

@@ -6,14 +6,14 @@
         <form action="{{ route('soal.save') }}" method="post" enctype="multipart/form-data" id="formsoal">
             @csrf
             <input type="hidden" name="method" value="add">
-            <div class="box">
-                <div class="box-header with-border">
-                    <h3 class="box-title">{{ $subjudul }}</h3>
-                    <div class="box-tools pull-right">
-                        <button type="button" class="btn btn-box-tool" data-widget="collapse"><i class="fa fa-minus"></i></button>
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">{{ $subjudul }}</h2>
+                    <div class="card-tools pull-right">
+                        <button type="button" class="btn card-toggle" data-card-toggle aria-expanded="true" aria-label="Ciutkan panel"><i data-lucide="minus" aria-hidden="true"></i><i data-lucide="plus" aria-hidden="true"></i></button>
                     </div>
                 </div>
-                <div class="box-body">
+                <div class="card-body">
                     <div class="row">
                         <div class="col-sm-8 col-sm-offset-2">
                             <div class="form-group col-sm-12">
@@ -73,13 +73,23 @@
                                 <small class="help-block" style="color: #dc3545">@error('jawaban') {{ $message }} @enderror</small>
                             </div>
                             <div class="form-group col-sm-12">
+                                <label for="bab" class="control-label">Bab <small class="text-muted">(opsional)</small></label>
+                                <input type="text" name="bab" id="bab" list="daftar_bab" maxlength="100" value="{{ old('bab') }}" class="form-control" placeholder="Misal: Bab 1 atau Pecahan" autocomplete="off">
+                                <datalist id="daftar_bab">
+                                    @foreach ($daftar_bab as $namaBab)
+                                        <option value="{{ $namaBab }}">
+                                    @endforeach
+                                </datalist>
+                                <small class="text-muted">Saat soal ujian diacak dan tidak semua soal dipakai, setiap siswa mendapat jumlah soal per bab yang sama.</small>
+                            </div>
+                            <div class="form-group col-sm-12">
                                 <label for="bobot" class="control-label">Bobot Soal</label>
                                 <input required="required" value="{{ old('bobot', 1) }}" type="number" name="bobot" placeholder="Bobot Soal" id="bobot" class="form-control">
                                 <small class="help-block" style="color: #dc3545">@error('bobot') {{ $message }} @enderror</small>
                             </div>
                             <div class="form-group pull-right">
-                                <a href="{{ route('soal.index') }}" class="btn btn-flat btn-default"><i class="fa fa-arrow-left"></i> Batal</a>
-                                <button type="submit" id="submit" class="btn btn-flat bg-purple"><i class="fa fa-save"></i> Simpan</button>
+                                <a href="{{ route('soal.index') }}" class="btn btn-default"><i class="fa fa-arrow-left"></i> Batal</a>
+                                <button type="submit" id="submit" class="btn bg-purple"><i class="fa fa-save"></i> Simpan</button>
                             </div>
                         </div>
                     </div>

@@ -1,16 +1,16 @@
 @extends('layouts.dashboard')
 
 @section('content')
-<div class="box">
-    <div class="box-header with-border">
-        <h3 class="box-title">{{ $subjudul }}</h3>
-        <div class="box-tools pull-right">
-            <a href="{{ route('ujian.master') }}" class="btn btn-sm btn-flat btn-warning">
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{{ $subjudul }}</h2>
+        <div class="card-tools pull-right">
+            <a href="{{ route('ujian.master') }}" class="btn btn-sm btn-warning">
                 <i class="fa fa-arrow-left"></i> Batal
             </a>
         </div>
     </div>
-    <div class="box-body">
+    <div class="card-body">
         <div class="row">
             <div class="col-sm-4">
                 <div class="alert bg-purple">
@@ -37,6 +37,12 @@
                         <label for="jumlah_soal">Jumlah Soal</label>
                         <input placeholder="Jumlah Soal" type="number" class="form-control" name="jumlah_soal">
                         <small class="help-block"></small>
+                        @if (count($komposisi_bab) > 1)
+                            <p class="text-muted" style="margin:4px 0 0"><small>
+                                Bank soal Anda: {{ collect($komposisi_bab)->map(fn ($n, $bab) => "$bab ($n)")->implode(', ') }}.
+                                Jika jenis soal <b>Acak</b>, soal diambil sebanding dari tiap bab sehingga semua siswa mendapat komposisi bab yang sama.
+                            </small></p>
+                        @endif
                     </div>
                     <div class="form-group">
                         <label for="tgl_mulai">Tanggal Mulai</label>
@@ -79,6 +85,7 @@
                             <option value="1">Aktif</option>
                         </select>
                         <small class="help-block"></small>
+                        <p class="text-muted" style="margin:4px 0 0"><small>Aktif: siswa yang keluar (koneksi putus, browser tertutup) tetap bisa melanjutkan, tetapi setiap buka ulang lembar soal dicatat dan tampil di Hasil Ujian.</small></p>
                     </div>
                     <div class="form-group">
                         <label for="status_ujian">Status Ujian</label>
@@ -90,10 +97,10 @@
                         <small class="help-block"></small>
                     </div>
                     <div class="form-group pull-right">
-                        <button type="reset" class="btn btn-default btn-flat">
+                        <button type="reset" class="btn btn-default">
                             <i class="fa fa-rotate-left"></i> Reset
                         </button>
-                        <button id="submit" type="submit" class="btn btn-flat bg-purple"><i class="fa fa-save"></i> Simpan</button>
+                        <button id="submit" type="submit" class="btn bg-purple"><i class="fa fa-save"></i> Simpan</button>
                     </div>
                 </form>
             </div>

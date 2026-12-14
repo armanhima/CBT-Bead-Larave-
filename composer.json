@@ -14,6 +14,7 @@
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
+        "laravel/boost": "^2.11",
         "laravel/pail": "^1.2.5",
         "laravel/pao": "^1.0.6",
         "laravel/pint": "^1.27",
@@ -57,7 +58,12 @@
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"
         ],
+        "pdf:fonts": "@php vendor/tecnickcom/tc-lib-pdf-font/util/build_fonts.php",
+        "post-install-cmd": [
+            "@pdf:fonts"
+        ],
         "post-update-cmd": [
+            "@pdf:fonts",
             "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
         ],
         "post-root-package-install": [

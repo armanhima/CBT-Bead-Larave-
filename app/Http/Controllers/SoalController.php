@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\MilikDosen;
 use App\Http\Requests\Soal\SaveSoalRequest;
 use App\Models\Dosen;
 use App\Models\Matkul;
@@ -19,6 +20,8 @@ use Throwable;
 
 class SoalController extends Controller
 {
+    use MilikDosen;
+
     /** @var array<string, array{0: int, 1: string}> */
     private const KOLOM_IMPORT = [
         'dosen_id' => [1, 'teks'],
@@ -64,11 +67,14 @@ class SoalController extends Controller
 
     public function detail(Request $request, int $id): View
     {
+        $soal = Soal::findOrFail($id);
+        $this->wajibMilikDosen($request, $soal);
+
         return view('soal.detail', [
             'user' => $request->user(),
             'judul' => 'Soal',
             'subjudul' => 'Edit Soal',
-            'soal' => Soal::findOrFail($id),
+            'soal' => $soal,
         ]);
     }
 
@@ -83,21 +89,25 @@ class SoalController extends Controller
             'dosen' => $user->isAdmin()
                 ? $this->getAllDosen()
                 : $this->getMatkulDosen($user->username),
+            'daftar_bab' => $this->daftarBab($request, 'tb_soal'),
         ]);
     }
 
     public function edit(Request $request, int $id): View
     {
         $user = $request->user();
+        $soal = Soal::findOrFail($id);
+        $this->wajibMilikDosen($request, $soal);
 
         return view('soal.edit', [
             'user' => $user,
             'judul' => 'Soal',
             'subjudul' => 'Edit Soal',
-            'soal' => Soal::findOrFail($id),
+            'soal' => $soal,
             'dosen' => $user->isAdmin()
                 ? $this->getAllDosen()
                 : $this->getMatkulDosen($user->username),
+            'daftar_bab' => $this->daftarBab($request, 'tb_soal'),
         ]);
     }
 
@@ -122,12 +132,14 @@ class SoalController extends Controller
         } elseif ($id !== null && $dosen !== null && $dosen !== 'null') {
             $query->where('a.dosen_id', $dosen);
         }
+        $this->batasiMilikDosen($request, $query, 'a.dosen_id');
 
+        // Query ber-GROUP BY: urutkan dengan ekspresi agregat (wajib di mode ONLY_FULL_GROUP_BY)
         return $this->dataTables->make($request, $query, [
-            'id_soal' => 'a.id_soal',
-            'soal' => 'a.soal',
-            'created_on' => 'a.created_on',
-            'updated_on' => 'a.updated_on',
+            'id_soal' => 'MAX(a.id_soal)',
+            'soal' => 'MAX(a.soal)',
+            'created_on' => 'MAX(a.created_on)',
+            'updated_on' => 'MAX(a.updated_on)',
             'nama_matkul' => 'b.nama_matkul',
             'nama_dosen' => 'c.nama_dosen',
             'nip' => 'c.nip',
@@ -143,6 +155,7 @@ class SoalController extends Controller
         $query = DB::table('tb_soal as a')
             ->select(
                 'a.id_soal',
+                'a.bab',
                 'a.soal',
                 DB::raw('FROM_UNIXTIME(a.created_on) as created_on'),
                 DB::raw('FROM_UNIXTIME(a.updated_on) as updated_on'),
@@ -157,9 +170,11 @@ class SoalController extends Controller
         } elseif ($id !== null && $dosen !== null && $dosen !== 'null') {
             $query->where('a.dosen_id', $dosen);
         }
+        $this->batasiMilikDosen($request, $query, 'a.dosen_id');
 
         return $this->dataTables->make($request, $query, [
             'id_soal' => 'a.id_soal',
+            'bab' => 'a.bab',
             'soal' => 'a.soal',
             'created_on' => 'a.created_on',
             'updated_on' => 'a.updated_on',
@@ -251,6 +266,7 @@ class SoalController extends Controller
             'soal' => $request->input('soal'),
             'jawaban' => $validated['jawaban'],
             'bobot' => $validated['bobot'],
+            'bab' => normalisasi_bab($request->input('bab')),
         ];
 
         $abjad = ['a', 'b', 'c', 'd', 'e'];
@@ -261,6 +277,9 @@ class SoalController extends Controller
         $existingSoal = $method === 'edit'
             ? Soal::findOrFail((int) $request->input('id_soal'))
             : null;
+        if ($existingSoal) {
+            $this->wajibMilikDosen($request, $existingSoal);
+        }
 
         if ($request->hasFile('file_soal')) {
             $file = $request->file('file_soal');
@@ -298,8 +317,10 @@ class SoalController extends Controller
             $data['dosen_id'] = (int) $pecah[0];
             $data['matkul_id'] = (int) end($pecah);
         } else {
-            $data['dosen_id'] = (int) $validated['dosen_id'];
-            $data['matkul_id'] = (int) $validated['matkul_id'];
+            // Dosen hanya bisa menyimpan soal atas namanya sendiri
+            $dosen = $this->wajibDosenLogin($request);
+            $data['dosen_id'] = $dosen->id_dosen;
+            $data['matkul_id'] = $dosen->matkul_id;
         }
 
         if ($method === 'add') {
@@ -323,7 +344,7 @@ class SoalController extends Controller
 
         $path = public_path('uploads/bank_soal') . DIRECTORY_SEPARATOR;
         $abjad = ['a', 'b', 'c', 'd', 'e'];
-        $soals = Soal::whereIn('id_soal', $checked)->get();
+        $soals = $this->batasiMilikDosen($request, Soal::whereIn('id_soal', $checked))->get();
 
         foreach ($soals as $soal) {
             if (! empty($soal->file) && is_file($path . $soal->file)) {
@@ -337,11 +358,11 @@ class SoalController extends Controller
             }
         }
 
-        $deleted = Soal::whereIn('id_soal', $checked)->delete();
+        $deleted = Soal::whereIn('id_soal', $soals->pluck('id_soal'))->delete();
 
         return response()->json([
             'status' => $deleted > 0,
-            'total' => count($checked),
+            'total' => $deleted,
         ]);
     }
 
@@ -414,9 +435,10 @@ class SoalController extends Controller
             if ($excel === null) {
                 throw new RuntimeException(implode(' ', $peringatan));
             }
+            $sheet = $this->importService->bukaSpreadsheet($excel);
             $rows = $this->importService->bacaBarisExcel(
-                $this->importService->bukaSpreadsheet($excel),
-                self::KOLOM_IMPORT
+                $sheet,
+                $this->importService->tambahKolomBerjudul($sheet, self::KOLOM_IMPORT, 'bab', ['bab', 'kategori'])
             );
         } catch (Throwable $e) {
             $this->importService->hapusFolder($staging);
@@ -493,12 +515,16 @@ class SoalController extends Controller
             mkdir($bankSoalDir, 0755, true);
         }
 
+        // Dosen hanya bisa mengimpor soal atas namanya sendiri; admin mengikuti kolom di file
+        $dosenLogin = $request->user()->isAdmin() ? null : $this->wajibDosenLogin($request);
+
         $data = [];
         $now = time();
         foreach ($input as $d) {
             $row = [
-                'dosen_id' => $d->dosen_id,
-                'matkul_id' => $d->matkul_id,
+                'dosen_id' => $dosenLogin->id_dosen ?? $d->dosen_id,
+                'matkul_id' => $dosenLogin->matkul_id ?? $d->matkul_id,
+                'bab' => normalisasi_bab($d->bab ?? null),
                 'bobot' => $d->bobot,
                 'soal' => $d->soal,
                 'opsi_a' => $d->opsi_a,

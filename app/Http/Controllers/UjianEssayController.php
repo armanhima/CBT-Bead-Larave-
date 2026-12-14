@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\MilikDosen;
 use App\Http\Requests\Ujian\SaveUjianEssayRequest;
 use App\Models\Dosen;
 use App\Models\HasilUjianEssay;
 use App\Models\SoalEssay;
 use App\Models\UjianEssay;
 use App\Services\DataTableService;
+use App\Services\UjianService;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -19,9 +21,12 @@ use Illuminate\View\View;
 
 class UjianEssayController extends Controller
 {
-    public function __construct(protected DataTableService $dataTables)
-    {
-    }
+    use MilikDosen;
+
+    public function __construct(
+        protected DataTableService $dataTables,
+        protected UjianService $ujianService,
+    ) {}
 
     public function master(Request $request): View
     {
@@ -52,6 +57,7 @@ class UjianEssayController extends Controller
         if ($id !== null) {
             $query->where('a.dosen_id', $id);
         }
+        $this->batasiMilikDosen($request, $query, 'a.dosen_id');
 
         return $this->dataTables->make($request, $query, [
             'id_ujian_essay' => 'a.id_ujian_essay',
@@ -71,7 +77,7 @@ class UjianEssayController extends Controller
         return view('ujianessay.add', [
             'user' => $user,
             'judul' => 'Ujian essay',
-            'subjudul' => 'Tambah Ujian Esaay',
+            'subjudul' => 'Tambah ujian esai',
             'matkul' => $this->getMatkulDosen($user->username),
             'dosen' => Dosen::where('nip', $user->username)->first(),
         ]);
@@ -79,6 +85,7 @@ class UjianEssayController extends Controller
 
     public function edit(Request $request, int $id): View
     {
+        $this->wajibMilikDosen($request, UjianEssay::find($id));
         $user = $request->user();
 
         return view('ujianessay.edit', [
@@ -106,12 +113,15 @@ class UjianEssayController extends Controller
         ];
 
         if ($method === 'add') {
-            $input['dosen_id'] = (int) $request->input('dosen_id');
-            $input['matkul_id'] = (int) $request->input('matkul_id');
+            // Ujian selalu dibuat atas nama dosen yang login
+            $dosen = $this->wajibDosenLogin($request);
+            $input['dosen_id'] = $dosen->id_dosen;
+            $input['matkul_id'] = $dosen->matkul_id;
             $input['token_essay'] = strtoupper(Str::random(5));
             $action = (bool) UjianEssay::create($input);
         } else {
             $ujian = UjianEssay::findOrFail((int) $request->input('id_ujian_essay'));
+            $this->wajibMilikDosen($request, $ujian);
             $action = $ujian->update($input);
         }
 
@@ -125,16 +135,22 @@ class UjianEssayController extends Controller
             return response()->json(['status' => false]);
         }
 
-        $deleted = UjianEssay::whereIn('id_ujian_essay', $checked)->delete();
+        $deleted = $this->batasiMilikDosen($request, UjianEssay::whereIn('id_ujian_essay', $checked))->delete();
 
         return response()->json([
             'status' => $deleted > 0,
-            'total' => count($checked),
+            'total' => $deleted,
         ]);
     }
 
-    public function refreshToken(int $id): JsonResponse
+    public function refreshToken(Request $request, int $id): JsonResponse
     {
+        $ujian = UjianEssay::find($id);
+        $dosen = Dosen::where('nip', $request->user()->username)->first();
+        if (! $ujian || ! $dosen || (int) $ujian->dosen_id !== (int) $dosen->id_dosen) {
+            return response()->json(['status' => false, 'msg' => 'Ujian ini bukan milik Anda']);
+        }
+
         $token = strtoupper(Str::random(5));
         $updated = UjianEssay::where('id_ujian_essay', $id)->update(['token_essay' => $token]);
 
@@ -173,7 +189,8 @@ class UjianEssayController extends Controller
                 'b.nama_matkul',
                 'a.jumlah_soal_essay',
                 DB::raw("CONCAT(a.tgl_mulai_essay, ' <br/> (', a.waktu_essay, ' Menit)') as waktu"),
-                DB::raw("(SELECT COUNT(id) FROM h_ujian_essay h WHERE h.mahasiswa_id = {$mhsId} AND h.ujian_id_essay = a.id_ujian_essay) AS ada")
+                DB::raw("(SELECT COUNT(id) FROM h_ujian_essay h WHERE h.mahasiswa_id = {$mhsId} AND h.ujian_id_essay = a.id_ujian_essay) AS ada"),
+                DB::raw("(SELECT COUNT(id) FROM h_ujian_essay h WHERE h.mahasiswa_id = {$mhsId} AND h.ujian_id_essay = a.id_ujian_essay AND h.status = 'Y' AND h.tgl_selesai > '".date('Y-m-d H:i:s')."') AS bisa_lanjut")
             )
             ->join('matkul as b', 'a.matkul_id', '=', 'b.id_matkul')
             ->join('kelas_dosen as c', 'a.dosen_id', '=', 'c.dosen_id')
@@ -195,14 +212,16 @@ class UjianEssayController extends Controller
     public function token(Request $request, int $id): View
     {
         $user = $request->user();
+        $mhs = $this->getMahasiswa($user->username);
+        $this->wajibUjianKelas($mhs, $id);
 
+        // Kunci lembar soal tidak ditulis di halaman ini; baru diberikan oleh cektoken bila token benar.
         return view('ujianessay.token', [
             'user' => $user,
             'judul' => 'Ujian Essay',
             'subjudul' => 'Token Ujian Essay',
-            'mhs' => $this->getMahasiswa($user->username),
+            'mhs' => $mhs,
             'ujian' => $this->getUjianById($id),
-            'encrypted_id' => urlencode(Crypt::encryptString((string) $id)),
         ]);
     }
 
@@ -210,11 +229,39 @@ class UjianEssayController extends Controller
     {
         $id = (int) $request->input('id_ujian');
         $token = (string) $request->input('token');
-        $ujian = UjianEssay::find($id);
+        $this->wajibUjianKelas($this->getMahasiswa($request->user()->username), $id);
+        $ujian = UjianEssay::findOrFail($id);
+
+        if (time() < strtotime($ujian->tgl_mulai_essay) || time() > strtotime($ujian->tgl_akhir_essay)) {
+            return response()->json(['status' => false, 'msg' => 'Di luar jadwal ujian.']);
+        }
+        if (! hash_equals((string) $ujian->token_essay, $token)) {
+            return response()->json(['status' => false, 'msg' => 'Token Salah']);
+        }
+
+        $request->session()->put("essay_token_verified_{$id}", time());
 
         return response()->json([
-            'status' => $ujian !== null && $token === $ujian->token_essay,
+            'status' => true,
+            'key' => urlencode(Crypt::encryptString((string) $id)),
         ]);
+    }
+
+    /**
+     * Ujian harus ada dan ditujukan untuk kelas siswa yang login.
+     */
+    private function wajibUjianKelas(?object $mhs, int $id): void
+    {
+        if (! $mhs || ! $this->ujianService->ujianEssayUntukKelas($id, (int) $mhs->kelas_id)) {
+            abort(403, 'Ujian ini tidak tersedia untuk kelas Anda.');
+        }
+    }
+
+    public function lanjutkanUjian(Request $request): RedirectResponse
+    {
+        $id = (string) (int) $request->query('key');
+
+        return redirect()->route('ujianessay.sheet', ['key' => urlencode(Crypt::encryptString($id))]);
     }
 
     public function index(Request $request): View|RedirectResponse
@@ -237,25 +284,30 @@ class UjianEssayController extends Controller
         if (! $mhs || ! $ujian) {
             return redirect()->route('ujianessay.list');
         }
+        $this->wajibUjianKelas($mhs, $id);
 
-        $soalQuery = SoalEssay::query()
-            ->select('id_soal_essay', 'essay_soal', 'file_essay', 'tipe_file_essay')
-            ->where('dosen_id', $ujian->dosen_id)
-            ->where('matkul_id', $ujian->matkul_id);
-
-        if ($ujian->jenis_essay === 'acak') {
-            $soalQuery->inRandomOrder();
-        } else {
-            $soalQuery->orderBy('id_soal_essay');
-        }
-
-        $soal = $soalQuery->limit($ujian->jumlah_soal_essay)->get();
+        $kolomSoal = ['id_soal_essay', 'bab', 'essay_soal', 'file_essay', 'tipe_file_essay'];
 
         $hUjian = HasilUjianEssay::where('ujian_id_essay', $id)
             ->where('mahasiswa_id', $mhs->id_mahasiswa)
             ->first();
 
         if (! $hUjian) {
+            // Memulai ujian baru wajib sudah lolos token
+            if (! $request->session()->has("essay_token_verified_{$id}")) {
+                return redirect()->route('ujianessay.token', ['id' => $id]);
+            }
+            $request->session()->forget("essay_token_verified_{$id}");
+
+            $soalQuery = SoalEssay::query()
+                ->select($kolomSoal)
+                ->where('dosen_id', $ujian->dosen_id)
+                ->where('matkul_id', $ujian->matkul_id);
+
+            $soal = $ujian->jenis_essay === 'acak'
+                ? $this->ujianService->pilihProporsionalPerBab($soalQuery->get(), (int) $ujian->jumlah_soal_essay)
+                : $soalQuery->orderBy('id_soal_essay')->limit($ujian->jumlah_soal_essay)->get();
+
             $listIdSoal = $soal->pluck('id_soal_essay')->implode(',');
             HasilUjianEssay::create([
                 'ujian_id_essay' => $id,
@@ -269,15 +321,29 @@ class UjianEssayController extends Controller
             return redirect()->route('ujianessay.sheet', ['key' => urlencode(Crypt::encryptString((string) $id))]);
         }
 
+        // Waktu habis: lembar soal tidak dibuka lagi
+        if ($hUjian->status !== 'Y' || time() > strtotime($hUjian->tgl_selesai) + UjianService::TOLERANSI_DETIK) {
+            return redirect()->route('ujianessay.list');
+        }
+
+        // Melanjutkan: tampilkan soal yang sudah dipilih untuk siswa ini, dengan urutan yang sama
+        $idSoal = array_values(array_filter(explode(',', (string) $hUjian->list_soal_essay), fn ($v) => $v !== ''));
+        $urutan = array_flip($idSoal);
+        $soal = SoalEssay::query()
+            ->select($kolomSoal)
+            ->whereIn('id_soal_essay', $idSoal)
+            ->get()
+            ->sortBy(fn ($s) => $urutan[(string) $s->id_soal_essay] ?? PHP_INT_MAX)
+            ->values();
+
         return view('ujianessay.sheet', [
             'user' => $user,
             'mhs' => $mhs,
             'judul' => 'Ujian',
             'subjudul' => 'Lembar Ujian',
             'soal' => $soal,
-            'no' => 1,
-            'html' => '',
-            'id_tes' => Crypt::encryptString((string) $hUjian->id),
+            'ujian' => $ujian,
+            'sisa_detik' => max(0, strtotime($hUjian->tgl_selesai) - time()),
         ]);
     }
 

@@ -1,22 +1,25 @@
 @extends('layouts.dashboard')
 
 @section('content')
-<div class="box">
-    <div class="box-header with-header">
-        <h3 class="box-title">Detail Soal</h3>
+<div class="card">
+    <div class="card-header with-header">
+        <h2 class="card-title">Detail Soal</h2>
         <div class="pull-right">
-            <a href="{{ route('soalessay.index') }}" class="btn btn-xs btn-flat btn-default">
+            <a href="{{ route('soalessay.index') }}" class="btn btn-xs btn-default">
                 <i class="fa fa-arrow-left"></i> Kembali
             </a>
-            <a href="{{ route('soalessay.edit', $soal->id_soal_essay) }}" class="btn btn-xs btn-flat btn-warning">
+            <a href="{{ route('soalessay.edit', $soal->id_soal_essay) }}" class="btn btn-xs btn-warning">
                 <i class="fa fa-edit"></i> Edit
             </a>
         </div>
     </div>
-    <div class="box-body">
+    <div class="card-body">
         <div class="row">
             <div class="col-sm-8 col-sm-offset-2">
                 <h3 class="text-center">Soal</h3>
+                @if (! empty($soal->bab))
+                    <p class="text-center"><span class="label label-primary">Bab: {{ $soal->bab }}</span></p>
+                @endif
                 @if (! empty($soal->file_essay))
                     <div class="w-50">
                         {!! tampil_media('uploads/soalessay/' . $soal->file_essay) !!}
