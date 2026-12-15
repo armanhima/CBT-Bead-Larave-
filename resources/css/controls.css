@@ -104,6 +104,9 @@ select.form-control { padding-inline-end: .75rem; }
 .select2-container--default .select2-selection--single .select2-selection__rendered { line-height: 2.4rem; color: var(--foreground); padding-inline: .72rem 1.9rem; }
 .select2-container--default .select2-selection--single .select2-selection__arrow { height: 2.4rem; right: .4rem; }
 .select2-container--default .select2-selection--multiple { padding: .2rem .45rem; }
+/* <select> asli yang disembunyikan Select2 tetap 1px walau ada style="width:100% !important",
+   agar tidak melebarkan halaman ke samping di layar HP. */
+.select2-hidden-accessible { max-width: 1px !important; }
 .select2-dropdown { border-color: var(--input); background: var(--card); color: var(--foreground); border-radius: .55rem; box-shadow: var(--floating-shadow); }
 .select2-results__option { padding: .5rem .66rem; }
 .select2-container--default .select2-results__option--highlighted[aria-selected] { background: var(--primary); }

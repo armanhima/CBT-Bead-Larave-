@@ -19,6 +19,7 @@
                     <a target="_blank" rel="noopener" href="{{ route('hasilujian.cetak_detail', $ujian->id_ujian) }}" class="btn btn-default btn-sm">Ringkasan (PDF)</a>
                     <a href="{{ route('hasilujian.export', [$ujian->id_ujian, 'mode' => 'summary']) }}" class="btn btn-default btn-sm">Ringkasan (XLSX)</a>
                     <a href="{{ route('hasilujian.export', [$ujian->id_ujian, 'mode' => 'detail']) }}" class="btn btn-primary btn-sm">Detail jawaban (CSV)</a>
+                    <a href="{{ route('panduan', 'guru') }}#unduh-dan-buka-nilai" class="btn btn-default btn-sm">Panduan ekspor</a>
                 </div>
                 <p class="m-0 mt-2 text-sm text-muted">Detail jawaban berisi pilihan per soal dari peserta yang sudah selesai.</p>
             </div>

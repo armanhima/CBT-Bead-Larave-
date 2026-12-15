@@ -16,6 +16,7 @@
             <li>Untuk data matpel dan guru, hanya bisa diisi menggunakan ID Matpel dan Guru yang sesuai. <a data-bs-toggle="modal" href="#jurusanId" style="text-decoration:none" class="btn btn-xs btn-primary">Lihat ID</a>.</li>
         </ul>
         <div class="text-center">
+            <a href="{{ route('panduan', 'impor-soal') }}#impor-soal-esai" class="btn btn-default">Panduan Excel esai</a>
             <a href="{{ asset('uploads/import/format/formatessay.xls') }}" class="btn-default btn">Unduh template</a>
         </div>
         <br>

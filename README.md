@@ -1,4 +1,16 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# BeAD CBT
+
+BeAD CBT membantu sekolah mengelola data siswa, menjalankan ujian, dan memeriksa hasil. Setelah masuk ke aplikasi, pilih **Panduan** di menu samping untuk membuka petunjuk sesuai peran.
+
+| Panduan | Isi |
+| --- | --- |
+| [Administrator](resources/views/panduan/admin.md) | Data sekolah, impor data, akun, kartu peserta, pengawasan, dan arsip nilai. |
+| [Guru dan pengawas](resources/views/panduan/guru.md) | Bank soal, jadwal, token, pemulihan sesi, analisis butir, serta ekspor nilai. |
+| [Siswa](resources/views/panduan/siswa.md) | Persiapan, token, cara menjawab, pengumpulan, dan bantuan saat perangkat bermasalah. |
+| [Excel dan impor soal](resources/views/panduan/impor-soal.md) | Template XLSX, baris baru dalam sel, contoh ZIP, dan pratinjau impor. |
+| [Petugas SPP](resources/views/panduan/spp.md) | Data siswa dan pengelolaan status akses akun. |
+
+## Kerangka aplikasi
 
 <p align="center">
 <a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>

@@ -1,7 +1,10 @@
 <section class="card student-exams" aria-labelledby="exam-schedule-title">
     <header class="card-header">
         <h2 id="exam-schedule-title">Jadwal ujian</h2>
-        <a href="{{ request()->fullUrl() }}" class="btn btn-sm btn-default">Muat ulang</a>
+        <div>
+            <a href="{{ route('panduan', 'siswa') }}#cari-dan-mulai-ujian" class="btn btn-sm btn-default">Panduan ujian</a>
+            <a href="{{ request()->fullUrl() }}" class="btn btn-sm btn-default">Muat ulang</a>
+        </div>
     </header>
     <div class="card-body">
         <div class="student-exam-meta">
@@ -15,34 +18,39 @@
             <form action="{{ route($examType.'.list') }}" class="exam-list-filter" method="get" role="search">
                 <div>
                     <label for="exam-search">Cari ujian</label>
-                    <input type="search" class="form-control" id="exam-search" name="q" maxlength="100" value="{{ $search }}" placeholder="Nama ujian, pelajaran, atau guru">
-                </div>
-                <div>
-                    <label for="exam-sort">Urutkan</label>
-                    <select class="form-control" id="exam-sort" name="sort">
-                        <option value="nama" @selected($sort === 'nama')>Nama ujian</option>
-                        <option value="jadwal" @selected($sort === 'jadwal')>Jadwal mulai</option>
-                        <option value="pelajaran" @selected($sort === 'pelajaran')>Mata pelajaran</option>
-                        <option value="guru" @selected($sort === 'guru')>Guru</option>
-                        <option value="jumlah" @selected($sort === 'jumlah')>Jumlah soal</option>
-                    </select>
-                </div>
-                <div>
-                    <label for="exam-direction">Arah</label>
-                    <select class="form-control" id="exam-direction" name="arah">
-                        <option value="asc" @selected($direction === 'asc')>Naik</option>
-                        <option value="desc" @selected($direction === 'desc')>Turun</option>
-                    </select>
-                </div>
-                <div>
-                    <label for="exam-length">Per halaman</label>
-                    <select class="form-control" id="exam-length" name="per_halaman">
-                        @foreach ([10, 25, 50, 100] as $total)
-                            <option value="{{ $total }}" @selected($total === $perPage)>{{ $total }}</option>
-                        @endforeach
-                    </select>
+                    <input type="search" class="form-control" id="exam-search" name="q" maxlength="100" value="{{ $search }}" placeholder="Nama, mapel, guru">
                 </div>
                 <button type="submit" class="btn btn-primary">Terapkan</button>
+                <details class="exam-list-options" data-exam-list-options open>
+                    <summary>Urutan dan jumlah per halaman</summary>
+                    <div class="exam-list-options-fields">
+                        <div>
+                            <label for="exam-sort">Urutkan</label>
+                            <select class="form-control" id="exam-sort" name="sort">
+                                <option value="nama" @selected($sort === 'nama')>Nama ujian</option>
+                                <option value="jadwal" @selected($sort === 'jadwal')>Jadwal mulai</option>
+                                <option value="pelajaran" @selected($sort === 'pelajaran')>Mata pelajaran</option>
+                                <option value="guru" @selected($sort === 'guru')>Guru</option>
+                                <option value="jumlah" @selected($sort === 'jumlah')>Jumlah soal</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="exam-direction">Arah</label>
+                            <select class="form-control" id="exam-direction" name="arah">
+                                <option value="asc" @selected($direction === 'asc')>Naik</option>
+                                <option value="desc" @selected($direction === 'desc')>Turun</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="exam-length">Per halaman</label>
+                            <select class="form-control" id="exam-length" name="per_halaman">
+                                @foreach ([10, 25, 50, 100] as $total)
+                                    <option value="{{ $total }}" @selected($total === $perPage)>{{ $total }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                </details>
             </form>
         @endif
         @forelse ($ujian ?? [] as $item)

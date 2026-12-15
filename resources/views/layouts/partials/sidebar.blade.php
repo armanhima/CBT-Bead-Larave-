@@ -1,6 +1,7 @@
 @php
     $sections = ['Ikhtisar' => [
         ['dashboard', 'dashboard', 'house', 'Dashboard'],
+        ['panduan', 'panduan', 'book-open', 'Panduan'],
     ]];
 
     if ($user->isAdmin()) {

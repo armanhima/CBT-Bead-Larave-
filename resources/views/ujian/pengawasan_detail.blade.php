@@ -3,6 +3,7 @@
 @section('content')
 <div class="mb-4 flex flex-wrap items-center gap-2">
     <a class="btn btn-default" href="{{ route('pengawasan.index') }}"><i data-lucide="arrow-left" aria-hidden="true"></i> Daftar ujian</a>
+    <a class="btn btn-default" href="{{ route('panduan', 'guru') }}#pantau-ujian-dan-pulihkan-sesi">Panduan pengawas</a>
     @if ($pg)
         <a class="btn btn-default" href="{{ route('hasilujian.detail', $id) }}">Hasil ujian</a>
     @endif

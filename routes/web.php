@@ -11,6 +11,7 @@ use App\Http\Controllers\KelasController;
 use App\Http\Controllers\KelasDosenController;
 use App\Http\Controllers\MahasiswaController;
 use App\Http\Controllers\MatkulController;
+use App\Http\Controllers\PanduanController;
 use App\Http\Controllers\PengawasanUjianController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SoalController;
@@ -47,6 +48,7 @@ Route::get('/auth/activate/{id}/{code?}', [AuthController::class, 'activate'])->
 */
 Route::middleware(['auth', 'active.user'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/panduan/{bagian?}', PanduanController::class)->name('panduan');
 
     // Profile & Password (available to authenticated users; admin can edit any user)
     Route::get('/users/edit/{id}', [UsersController::class, 'edit'])->name('users.edit');

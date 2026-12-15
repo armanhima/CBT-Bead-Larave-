@@ -31,6 +31,7 @@
             <li>Untuk data guru, hanya bisa diisi menggunakan ID Guru dan ID Matpel yang sesuai. <a data-bs-toggle="modal" href="#jurusanId" style="text-decoration:none" class="btn btn-xs btn-primary">Lihat ID</a>.</li>
         </ul>
         <div class="text-center">
+            <a href="{{ route('panduan', 'impor-soal') }}#posisi-kolom-pilihan-ganda" class="btn btn-default">Panduan Excel dan ZIP</a>
             <a href="{{ asset('uploads/import/format/soal.xlsx') }}" class="btn-default btn"><i class="fa fa-file-excel-o"></i> Unduh template</a>
             <a href="{{ asset('uploads/import/format/contoh_import_soal.zip') }}" class="btn-default btn"><i class="fa fa-file-archive-o"></i> Contoh ZIP (soal bergambar)</a>
         </div>

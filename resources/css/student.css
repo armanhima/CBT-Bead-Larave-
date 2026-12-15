@@ -23,6 +23,43 @@ img, svg { vertical-align: middle; }
 .mb-4 { margin-bottom: 1rem; }
 .pb-0 { padding-bottom: 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+.student-exams .card-header > div { display: flex; flex-wrap: wrap; gap: .35rem; }
+.student-exams .exam-list-item > div { min-width: 0; overflow-wrap: anywhere; }
+.student-exams .exam-pagination { flex-wrap: wrap; }
+.exam-list-filter {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) auto minmax(0, 3fr);
+    gap: .65rem;
+    align-items: end;
+    margin-bottom: 1rem;
+}
+.exam-list-options { min-width: 0; }
+.exam-list-options summary { display: none; }
+.exam-list-options-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; }
+@media (max-width: 850px) {
+    .sidebar-close, .mobile-nav-toggle { width: 2.75rem; min-height: 2.75rem; }
+    .workspace-sidebar .nav-link, .account-menu summary, .account-popover :is(a, button) { min-height: 2.75rem; }
+}
 @media (max-width: 760px) {
-    .auth-input .form-control, .token-body .form-control, .student-exams input { font-size: 1rem; }
+    .form-control { font-size: 1rem; }
+    .student-exams :is(.form-control, .btn), .exam-page .form-control, .token-body .btn, .guide-navigation .btn { min-height: 2.75rem; }
+    .password-toggle { width: 2.75rem; inset-block: .05rem; }
+    .auth-input-password .form-control { padding-inline-end: 3.25rem; }
+}
+@media (max-width: 639px) {
+    .exam-list-filter { grid-template-columns: minmax(0, 1fr) auto; }
+    .exam-list-options { grid-column: 1 / -1; }
+    .exam-list-options summary { display: list-item; padding-block: .65rem; color: var(--primary); cursor: pointer; }
+    .exam-list-options-fields { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@media (max-width: 400px) {
+    .student-exams .card-header { justify-content: flex-start; }
+    .student-exams .card-header h2 {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
 }

@@ -14,6 +14,7 @@
 <head>
     <title>{{ $judul ?? 'Dashboard' }} | {{ config('app.name') }}</title>
     @include('layouts.partials.head', ['management' => $management])
+    @stack('head')
 </head>
 <body @class(['workspace-page', 'student-exam-list' => request()->routeIs('ujian.list', 'ujianessay.list')])>
 <a class="skip-link" href="#main-content">Langsung ke konten</a>
@@ -42,7 +43,7 @@
     </div>
 </div>
 
-@if ($management && !request()->routeIs('pengawasan.*', 'hasilujian.analisis'))
+@if ($management && !request()->routeIs('pengawasan.*', 'hasilujian.analisis', 'panduan'))
     @include('layouts.partials.management-scripts')
 @endif
 @stack('scripts')

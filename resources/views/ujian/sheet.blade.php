@@ -53,17 +53,19 @@
                 @if ($item->file)
                     <div class="w-25">{!! tampil_media('uploads/bank_soal/'.$item->file, lazy: true) !!}</div>
                 @endif
-                {!! $item->soal !!}
+                <div class="exam-rich-text">{!! $item->soal !!}</div>
                 <div class="funkyradio">
                     @foreach ($opsi as $letter)
                         <div class="funkyradio-success">
                             <input type="radio" id="opsi_{{ $letter }}_{{ $item->id_soal }}" name="jawaban" value="{{ strtoupper($letter) }}">
                             <label for="opsi_{{ $letter }}_{{ $item->id_soal }}">
                                 <span class="huruf_opsi">{{ $letter }}</span>
-                                {!! $item->{'opsi_'.$letter} ?? '' !!}
-                                @if ($file = $item->{'file_'.$letter})
-                                    <span class="w-25">{!! tampil_media('uploads/bank_soal/'.$file, lazy: true) !!}</span>
-                                @endif
+                                <span class="exam-rich-text exam-option-content">
+                                    {!! $item->{'opsi_'.$letter} ?? '' !!}
+                                    @if ($file = $item->{'file_'.$letter})
+                                        <span class="w-25">{!! tampil_media('uploads/bank_soal/'.$file, lazy: true) !!}</span>
+                                    @endif
+                                </span>
                             </label>
                         </div>
                     @endforeach
@@ -80,7 +82,7 @@
                         <div class="w-25">{!! tampil_media('uploads/soalessay/'.$item->file_essay, lazy: true) !!}</div>
                     @endif
                     <p><strong>{{ $loop->iteration }}.</strong></p>
-                    {!! $item->essay_soal !!}
+                    <div class="exam-rich-text">{!! $item->essay_soal !!}</div>
                 @endforeach
             </div>
         </template>

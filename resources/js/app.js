@@ -55,6 +55,14 @@ document.querySelectorAll('[data-nav-close]').forEach(button => {
 });
 mobile.addEventListener('change', () => setNavigation(false, false));
 
+const examListOptions = document.querySelector('[data-exam-list-options]');
+if (examListOptions) {
+    const narrowList = matchMedia('(max-width: 639px)');
+    const updateOptions = () => { examListOptions.open = !narrowList.matches; };
+    updateOptions();
+    narrowList.addEventListener('change', updateOptions);
+}
+
 document.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
     if (document.body.hasAttribute('data-nav-open')) setNavigation(false);

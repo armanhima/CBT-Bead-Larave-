@@ -25,7 +25,7 @@
                 <header class="exam-question-header"><h2>Soal {{ $loop->iteration }}</h2></header>
                 <div class="exam-question-body">
                     {!! tampil_media($item->file_essay ? 'uploads/soalessay/'.$item->file_essay : null, lazy: true) !!}
-                    {!! $item->essay_soal !!}
+                    <div class="exam-rich-text">{!! $item->essay_soal !!}</div>
                 </div>
             </article>
         @empty
