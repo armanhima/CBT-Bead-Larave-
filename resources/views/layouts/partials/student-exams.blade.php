@@ -1,9 +1,7 @@
 <section class="card student-exams" aria-labelledby="exam-schedule-title">
     <header class="card-header">
         <h2 id="exam-schedule-title">Jadwal ujian</h2>
-        <button type="button" onclick="reload_ajax()" class="btn btn-sm btn-default">
-            <i class="fa fa-refresh" aria-hidden="true"></i> Muat ulang
-        </button>
+        <a href="{{ request()->fullUrl() }}" class="btn btn-sm btn-default">Muat ulang</a>
     </header>
     <div class="card-body">
         <div class="student-exam-meta">
@@ -13,20 +11,69 @@
             @endif
             <span><i data-lucide="clock-3" aria-hidden="true"></i> <span class="live-clock">{{ now('Asia/Jakarta')->format('H:i:s') }}</span> WIB</span>
         </div>
-        <div class="table-responsive">
-            <table id="ujian" class="table table-striped table-hover" aria-labelledby="exam-schedule-title" data-exam-type="{{ $examType }}">
-                <thead>
-                    <tr>
-                        <th scope="col">No.</th>
-                        <th scope="col">Nama ujian</th>
-                        <th scope="col">Mata pelajaran</th>
-                        <th scope="col">Guru</th>
-                        <th scope="col">Jumlah soal</th>
-                        <th scope="col">Mulai dan durasi</th>
-                        <th scope="col" class="text-center">Aksi</th>
-                    </tr>
-                </thead>
-            </table>
-        </div>
+        @if ($mhs)
+            <form action="{{ route($examType.'.list') }}" class="exam-list-filter" method="get" role="search">
+                <div>
+                    <label for="exam-search">Cari ujian</label>
+                    <input type="search" class="form-control" id="exam-search" name="q" maxlength="100" value="{{ $search }}" placeholder="Nama ujian, pelajaran, atau guru">
+                </div>
+                <div>
+                    <label for="exam-sort">Urutkan</label>
+                    <select class="form-control" id="exam-sort" name="sort">
+                        <option value="nama" @selected($sort === 'nama')>Nama ujian</option>
+                        <option value="jadwal" @selected($sort === 'jadwal')>Jadwal mulai</option>
+                        <option value="pelajaran" @selected($sort === 'pelajaran')>Mata pelajaran</option>
+                        <option value="guru" @selected($sort === 'guru')>Guru</option>
+                        <option value="jumlah" @selected($sort === 'jumlah')>Jumlah soal</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="exam-direction">Arah</label>
+                    <select class="form-control" id="exam-direction" name="arah">
+                        <option value="asc" @selected($direction === 'asc')>Naik</option>
+                        <option value="desc" @selected($direction === 'desc')>Turun</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="exam-length">Per halaman</label>
+                    <select class="form-control" id="exam-length" name="per_halaman">
+                        @foreach ([10, 25, 50, 100] as $total)
+                            <option value="{{ $total }}" @selected($total === $perPage)>{{ $total }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">Terapkan</button>
+            </form>
+        @endif
+        @forelse ($ujian ?? [] as $item)
+            <article class="exam-list-item">
+                <div>
+                    <h3>{{ $item->{$nameColumn} }}</h3>
+                    <p>{{ $item->nama_matkul }} · {{ $item->nama_dosen }}</p>
+                    <p>{{ format_tanggal_id($item->mulai, 'd M Y') }} {{ date('H:i', strtotime($item->mulai)) }} WIB · {{ $item->durasi }} menit · {{ $item->{$questionColumn} }} soal</p>
+                </div>
+                @if ($item->ada > 0 && $item->bisa_lanjut <= 0)
+                    <span class="badge">{{ $examType === 'ujian' ? 'Selesai' : 'Waktu habis' }}</span>
+                @elseif ($item->ada > 0)
+                    <a class="btn btn-primary btn-sm" href="{{ route($examType.'.lanjutkan', ['key' => $item->{$idColumn}]) }}">Lanjutkan ujian</a>
+                @else
+                    <a class="btn btn-primary btn-sm" href="{{ route($examType.'.token', $item->{$idColumn}) }}">Buka ujian</a>
+                @endif
+            </article>
+        @empty
+            <p class="callout callout-info">{{ $search !== '' ? 'Tidak ada ujian yang cocok dengan pencarian.' : 'Belum ada ujian untuk kelas Anda.' }}</p>
+        @endforelse
+
+        @if ($ujian?->hasPages())
+            <nav class="exam-pagination" aria-label="Halaman daftar ujian">
+                @if ($ujian->previousPageUrl())
+                    <a class="btn btn-default btn-sm" href="{{ $ujian->previousPageUrl() }}">Sebelumnya</a>
+                @endif
+                <span>Halaman {{ $ujian->currentPage() }}</span>
+                @if ($ujian->nextPageUrl())
+                    <a class="btn btn-default btn-sm" href="{{ $ujian->nextPageUrl() }}">Berikutnya</a>
+                @endif
+            </nav>
+        @endif
     </div>
 </section>

@@ -13,7 +13,8 @@
 <footer class="exam-footer">
     <span>BeAD IT Consultant</span>
 </footer>
-<script src="{{ asset('assets/dist/js/app/ujian/timer.js') }}"></script>
+<script src="{{ asset('assets/dist/js/app/student-http.js') }}"></script>
+<script src="{{ asset('assets/dist/js/app/ujian/timer.js') }}?v={{ filemtime(public_path('assets/dist/js/app/ujian/timer.js')) }}"></script>
 @stack('scripts')
 </body>
 </html>

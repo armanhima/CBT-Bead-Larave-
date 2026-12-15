@@ -33,6 +33,7 @@ class HasilUjian extends Model
             'nilai' => 'float',
             'nilai_bobot' => 'float',
             'nilai_essay' => 'float',
+            'kunci_penilaian' => 'array',
         ];
     }
 

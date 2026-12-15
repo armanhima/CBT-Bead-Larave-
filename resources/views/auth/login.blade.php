@@ -10,7 +10,7 @@
 
 <div id="infoMessage" class="auth-message" aria-live="polite">{!! $message ?? session('message') !!}</div>
 
-<form action="{{ route('auth.cek_login') }}" method="post" id="login" class="auth-form">
+<form action="{{ route('auth.cek_login') }}" method="post" id="login" class="auth-form" data-dashboard="{{ route('dashboard') }}">
     @csrf
     <div class="form-group">
         <label for="identity">Email</label>
@@ -25,7 +25,7 @@
             <label for="password">Kata sandi</label>
             <a href="{{ route('auth.forgot_password') }}">Lupa kata sandi?</a>
         </div>
-        <div class="auth-input">
+        <div class="auth-input auth-input-password">
             <i data-lucide="lock-keyhole" aria-hidden="true"></i>
             <input type="password" name="password" id="password" class="form-control" placeholder="Masukkan kata sandi" autocomplete="current-password" aria-describedby="password-error" required>
             <button type="button" class="password-toggle" data-password-toggle="password" aria-label="Tampilkan kata sandi" aria-pressed="false">
@@ -41,5 +41,6 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('assets/dist/js/app/auth/login.js') }}"></script>
+<script src="{{ asset('assets/dist/js/app/student-http.js') }}"></script>
+<script src="{{ asset('assets/dist/js/app/auth/login.js') }}?v={{ filemtime(public_path('assets/dist/js/app/auth/login.js')) }}"></script>
 @endpush

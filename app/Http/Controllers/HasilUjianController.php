@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\HasilUjian;
+use App\Services\AnalisisButirUjian;
 use App\Services\DataTableService;
 use App\Services\UjianService;
 use Illuminate\Http\JsonResponse;
@@ -12,6 +13,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -22,6 +24,7 @@ class HasilUjianController extends Controller
     public function __construct(
         protected DataTableService $dataTables,
         protected UjianService $ujianService,
+        protected AnalisisButirUjian $analisisButir,
     ) {}
 
     public function index(Request $request): View
@@ -141,7 +144,7 @@ class HasilUjianController extends Controller
         $this->ujianService->finalisasiKedaluwarsa(['ujian_id' => $id]);
         $ujian = $this->getUjianById($id);
         $nilai = $this->ujianService->getHasilUjianSummary($id);
-        $hasil = $this->getHasilUjianForPdf($id);
+        $hasil = $this->barisRingkasan($id);
 
         $pdf = new class(PDF_PAGE_ORIENTATION, PDF_UNIT, PDF_PAGE_FORMAT, true, 'UTF-8', false) extends TCPDF
         {
@@ -267,7 +270,7 @@ class HasilUjianController extends Controller
         $this->wajibAksesUjian($request, $id);
         $this->ujianService->finalisasiKedaluwarsa(['ujian_id' => $id]);
         $ujian = $this->getUjianById($id);
-        $hasil = $this->getHasilUjianForPdf($id);
+        $hasil = $this->barisRingkasan($id);
 
         $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
@@ -292,10 +295,10 @@ class HasilUjianController extends Controller
         $numrow = 6;
         foreach ($hasil as $data) {
             $sheet->setCellValue('B'.$numrow, $no);
-            $sheet->setCellValue('C'.$numrow, $data->nim);
-            $sheet->setCellValue('D'.$numrow, $data->nama);
-            $sheet->setCellValue('E'.$numrow, $data->nama_kelas);
-            $sheet->setCellValue('F'.$numrow, $data->nama_jurusan);
+            $sheet->setCellValueExplicit('C'.$numrow, $data->nim, DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit('D'.$numrow, $data->nama, DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit('E'.$numrow, $data->nama_kelas, DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit('F'.$numrow, $data->nama_jurusan, DataType::TYPE_STRING);
             $sheet->setCellValue('G'.$numrow, $data->jml_benar);
             $sheet->setCellValue('H'.$numrow, $data->nilai);
             $numrow++;
@@ -303,7 +306,7 @@ class HasilUjianController extends Controller
         }
 
         $writer = new Xlsx($spreadsheet);
-        $fileName = $namaUjian.'.xlsx';
+        $fileName = str_replace(['/', '\\'], '-', $namaUjian).'.xlsx';
 
         return response()->streamDownload(function () use ($writer) {
             $writer->save('php://output');
@@ -311,6 +314,36 @@ class HasilUjianController extends Controller
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             'Cache-Control' => 'max-age=0',
         ]);
+    }
+
+    public function analisis(Request $request, int $id): View
+    {
+        $this->wajibAksesUjian($request, $id);
+        $this->ujianService->finalisasiKedaluwarsa(['ujian_id' => $id]);
+
+        return view('ujian.analisis', $this->analisisButir->ringkasan($id) + [
+            'judul' => 'Ujian',
+            'subjudul' => 'Analisis Butir Soal',
+            'ujian' => $this->getUjianById($id),
+            'opsi' => AnalisisButirUjian::OPSI,
+        ]);
+    }
+
+    public function export(Request $request, int $id): StreamedResponse
+    {
+        $mode = $request->validate(['mode' => ['sometimes', 'in:summary,detail']])['mode'] ?? 'summary';
+        if ($mode === 'summary') {
+            return $this->cetakExcel($request, $id);
+        }
+
+        $this->wajibAksesUjian($request, $id);
+        $this->ujianService->finalisasiKedaluwarsa(['ujian_id' => $id]);
+
+        return response()->streamDownload(
+            fn () => $this->analisisButir->tulisCsv($id),
+            "ujian-{$id}-jawaban-detail.csv",
+            ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'no-store'],
+        );
     }
 
     public function resetUjian(Request $request): JsonResponse
@@ -367,24 +400,16 @@ class HasilUjianController extends Controller
             ->first();
     }
 
-    private function getHasilUjianForPdf(int $id): Collection
+    private function barisRingkasan(int $id): Collection
     {
         return DB::table('mahasiswa as a')
             ->select(
-                'd.id',
                 'a.nim',
                 'a.nama',
                 'b.nama_kelas',
                 'c.nama_jurusan',
                 'd.jml_benar',
-                'd.nilai',
-                'd.nilai_essay',
-                'd.tgl_mulai',
-                'd.tgl_selesai',
-                'd.status',
-                'd.mahasiswa_id as idmahasiswa',
-                'd.ujian_id as idujian',
-                'd.list_jawaban'
+                'd.nilai'
             )
             ->join('kelas as b', 'a.kelas_id', '=', 'b.id_kelas')
             ->join('jurusan as c', 'b.jurusan_id', '=', 'c.id_jurusan')

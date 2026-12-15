@@ -18,6 +18,8 @@ class HasilUjianEssay extends Model
         'tgl_mulai',
         'tgl_selesai',
         'status',
+        'sesi_ujian',
+        'aktivitas_terakhir',
     ];
 
     public function ujianEssay(): BelongsTo

@@ -18,7 +18,7 @@ if (! function_exists('tampil_media')) {
     /**
      * Render preview tag (video, audio, or image) for media files stored under public/.
      */
-    function tampil_media(?string $file, string $width = '', string $height = ''): string
+    function tampil_media(?string $file, string $width = '', string $height = '', bool $lazy = false): string
     {
         if (empty($file)) {
             return '';
@@ -36,23 +36,26 @@ if (! function_exists('tampil_media')) {
         $eksImage = ['jpeg', 'jpg', 'gif', 'bmp', 'png'];
 
         $url = asset($cleanFile);
-        $wAttr = $width !== '' ? ' width="' . e($width) . '"' : '';
-        $hAttr = $height !== '' ? ' height="' . e($height) . '"' : '';
+        $wAttr = $width !== '' ? ' width="'.e($width).'"' : '';
+        $hAttr = $height !== '' ? ' height="'.e($height).'"' : '';
+        $preload = $lazy ? ' preload="none"' : '';
 
         if (in_array($eks, $eksVideo, true)) {
-            return '<p><video' . $wAttr . $hAttr . ' controls>'
-                . '<source src="' . e($url) . '" type="video/mp4">'
-                . '<source src="' . e($url) . '" type="application/octet-stream">Browser tidak support</video></p>';
+            return '<p><video'.$wAttr.$hAttr.$preload.' controls>'
+                .'<source src="'.e($url).'" type="video/mp4">'
+                .'<source src="'.e($url).'" type="application/octet-stream">Browser tidak support</video></p>';
         }
 
         if (in_array($eks, $eksAudio, true)) {
-            return '<p><audio' . $wAttr . $hAttr . ' controls>'
-                . '<source src="' . e($url) . '" type="audio/mpeg">'
-                . '<source src="' . e($url) . '" type="audio/wav">Browser tidak support</audio></p>';
+            return '<p><audio'.$wAttr.$hAttr.$preload.' controls>'
+                .'<source src="'.e($url).'" type="audio/mpeg">'
+                .'<source src="'.e($url).'" type="audio/wav">Browser tidak support</audio></p>';
         }
 
         if (in_array($eks, $eksImage, true)) {
-            return '<img class="thumbnail w-100" src="' . e($url) . '" style="width: ' . e($width) . '; height: ' . e($height) . ';">';
+            $loading = $lazy ? ' loading="lazy" decoding="async"' : '';
+
+            return '<img class="thumbnail w-100" src="'.e($url).'"'.$loading.' style="width: '.e($width).'; height: '.e($height).';">';
         }
 
         return '';

@@ -1,196 +1,296 @@
-let currentQuestion = 1;
-let saveQueue = Promise.resolve();
-let retrySave = null;
-let examClosed = false;
-let finishing = false;
+(function () {
+    const workspace = document.getElementById('exam-workspace');
+    const activeQuestion = document.getElementById('exam-active-question');
+    const questionTitle = document.getElementById('question-title');
+    const questionLabel = document.getElementById('question-label');
+    const questionNumber = document.getElementById('soalke');
+    const nav = document.getElementById('tampil_jawaban');
+    const progress = document.getElementById('exam-progress-bar');
+    const progressLabel = document.getElementById('exam-progress');
+    const status = document.getElementById('status_simpan');
+    const previous = workspace.querySelector('.back');
+    const next = workspace.querySelector('.next');
+    const flag = workspace.querySelector('.ragu_ragu');
+    const finish = workspace.querySelector('.exam-finish');
+    const reload = document.getElementById('exam-reload');
+    const storageKey = 'cbt-pending:' + workspace.dataset.draftKey;
 
-$(function () {
-    const questions = $('.step');
-    if (!questions.length) {
-        $('.exam-actions, .exam-finish').hide();
-        $('.exam-question-body').text('Belum ada soal untuk ditampilkan. Hubungi pengawas ujian.');
+    const questions = Array.from(workspace.querySelectorAll('template[data-exam-question]'), template => ({
+        template,
+        id: template.dataset.examQuestion,
+        answer: template.dataset.answer || '',
+        flagged: template.dataset.flag === 'Y'
+    }));
+    if (questions.length === 0) {
+        activeQuestion.textContent = 'Belum ada soal untuk ditampilkan. Hubungi pengawas ujian.';
+        workspace.querySelector('.exam-actions').hidden = true;
+        finish.hidden = true;
         return;
     }
 
-    showQuestion(1);
-    sisawaktu($('.sisawaktu').data('time'));
-    $('#ujian').on('change', 'input[type=radio]', function () {
-        simpan_sementara();
-        saveAnswer();
-    });
-    $('[data-exam-step]').on('click', function () {
-        showQuestion(currentQuestion + (this.dataset.examStep === 'next' ? 1 : -1), true);
-    });
-    $('.ragu_ragu').on('click', function () {
-        const flag = $('#rg_' + currentQuestion);
-        flag.val(flag.val() === 'Y' ? 'N' : 'Y');
-        updateFlag();
-        simpan_sementara();
-        saveAnswer();
-    });
-    $('#tampil_jawaban').on('click', 'button[data-question]', function () {
-        showQuestion(Number(this.dataset.question), true);
-    });
-});
-
-function showQuestion(number, moveFocus = false) {
-    const question = $('#widget_' + number);
-    if (!question.length) return;
-
-    currentQuestion = number;
-    $('.step').hide();
-    question.show();
-    const isEssay = question.hasClass('hallo');
-    $('#question-label').text(isEssay ? 'Esai' : 'Soal');
-    $('#soalke').text(isEssay ? '' : number);
-    $('.back').prop('disabled', number === 1);
-    $('.next').prop('disabled', number === $('.step').length);
-    updateFlag();
-    simpan_sementara();
-
-    if (moveFocus) {
-        $('#question-title')[0].focus({ preventScroll: true });
-        $('#question-title')[0].scrollIntoView({ block: 'nearest' });
-    }
-}
-
-function updateFlag() {
-    const flag = $('#rg_' + currentQuestion);
-    $('.ragu_ragu').prop('disabled', !flag.length).attr('aria-pressed', String(flag.val() === 'Y'));
-}
-
-function simpan_sementara() {
-    const buttons = [];
+    const pending = new Map();
+    let current;
     let answered = 0;
-    let questionCount = 0;
+    let saveTimer;
+    let submitTimer;
+    let inFlight;
+    let failures = 0;
+    let finishing = false;
+    let timedOut = false;
+    let closed = false;
+    let needsReload = false;
+    const questionCount = questions.filter(question => question.id).length;
 
-    $('.step').each(function (index) {
-        const number = index + 1;
-        const essay = this.classList.contains('hallo');
-        const answer = $('input[name="opsi_' + number + '"]:checked').val();
-        const flagged = $('#rg_' + number).val() === 'Y';
-        if (!essay) questionCount++;
-        if (answer) answered++;
-        const status = flagged ? 'warning' : answer ? 'success' : 'default';
-        const label = essay ? 'Esai' : 'Soal ' + number;
-        const stateLabel = essay ? '' : flagged ? ', ragu-ragu' : answer ? ', terjawab' : ', belum dijawab';
-        const button = $('<button>', {
-            type: 'button',
-            class: 'btn btn-' + status,
-            'data-question': number,
-            'aria-label': label + stateLabel,
-            text: essay ? 'Esai' : number
+    function restorePending() {
+        try {
+            const saved = JSON.parse(sessionStorage.getItem(storageKey) || '{}');
+            for (const question of questions) {
+                const change = saved[question.id];
+                if (!question.id || !change || !/^[A-E]?$/.test(change.jawaban) || !/^[YN]$/.test(change.ragu)) continue;
+                question.answer = change.jawaban;
+                question.flagged = change.ragu === 'Y';
+                pending.set(question.id, change);
+            }
+        } catch {
+            // The exam still works when browser storage is unavailable.
+        }
+    }
+
+    function draftData() {
+        const result = {};
+        for (const [id, change] of pending) result[id] = change;
+        return result;
+    }
+
+    function storePending() {
+        try {
+            if (pending.size) sessionStorage.setItem(storageKey, JSON.stringify(draftData()));
+            else sessionStorage.removeItem(storageKey);
+        } catch {
+            // Keep pending answers in memory if browser storage is unavailable.
+        }
+    }
+
+    function updateProgress() {
+        progress.value = answered;
+        progressLabel.textContent = answered + ' / ' + questionCount + ' terjawab';
+    }
+
+    function updateButton(question) {
+        const state = question.flagged ? 'warning' : question.answer ? 'success' : 'default';
+        const label = question.flagged ? ', ragu-ragu' : question.answer ? ', terjawab' : ', belum dijawab';
+        question.button.className = 'btn btn-' + state;
+        question.button.setAttribute('aria-label', question.id ? 'Soal ' + question.button.textContent + label : 'Esai');
+    }
+
+    function showQuestion(index, focus = false) {
+        if (!questions[index]) return;
+        if (current !== undefined) questions[current].button.removeAttribute('aria-current');
+        current = index;
+        const question = questions[index];
+        question.button.setAttribute('aria-current', 'step');
+        activeQuestion.replaceChildren(document.importNode(question.template.content, true));
+
+        const choice = Array.from(activeQuestion.querySelectorAll('input[type="radio"]'))
+            .find(input => input.value === question.answer);
+        if (choice) choice.checked = true;
+
+        questionLabel.textContent = question.id ? 'Soal' : 'Esai';
+        questionNumber.textContent = question.id ? index + 1 : '';
+        previous.disabled = index === 0 || finishing || timedOut;
+        next.disabled = index === questions.length - 1 || finishing || timedOut;
+        flag.disabled = !question.id || finishing || timedOut;
+        flag.setAttribute('aria-pressed', String(question.flagged));
+        if (focus) {
+            questionTitle.focus({ preventScroll: true });
+            questionTitle.scrollIntoView({ block: 'nearest' });
+        }
+    }
+
+    function setStatus(style, label) {
+        status.className = 'badge ' + style;
+        status.textContent = label;
+    }
+
+    function queueSave(delay) {
+        if (saveTimer || completing() || needsReload) return;
+        saveTimer = setTimeout(() => {
+            saveTimer = null;
+            saveAnswers();
+        }, delay);
+    }
+
+    function changeAnswer(question) {
+        pending.set(question.id, { jawaban: question.answer, ragu: question.flagged ? 'Y' : 'N' });
+        storePending();
+        updateButton(question);
+        updateProgress();
+        if (!needsReload) setStatus('bg-gray', 'Perubahan belum tersimpan');
+        queueSave(650);
+    }
+
+    function retryDelay() {
+        return Math.min(15000, 2000 * (2 ** Math.min(failures, 3))) + Math.random() * 1500;
+    }
+
+    function needsNewSession(error) {
+        if (![401, 403, 409, 419].includes(error.status)) return false;
+
+        needsReload = true;
+        reload.hidden = false;
+        lockControls(true);
+        setStatus('bg-red', error.status === 409
+            ? 'Sesi ini sudah dikunci. Muat ulang atau hubungi pengawas.'
+            : 'Muat ulang untuk memulihkan sesi ujian.');
+        return true;
+    }
+
+    function closeExam(message) {
+        closed = true;
+        clearTimeout(saveTimer);
+        clearTimeout(submitTimer);
+        pending.clear();
+        storePending();
+        if (message) window.alert(message);
+        window.location.assign(workspace.dataset.listUrl);
+    }
+
+    async function saveAnswers() {
+        if (inFlight || completing() || needsReload || !pending.size) return;
+        setStatus('bg-gray', 'Menyimpan…');
+        const sent = new Map(pending);
+        inFlight = postStudentData(workspace.dataset.saveUrl, {
+            id: workspace.dataset.attempt, tanda: workspace.dataset.proof, perubahan: draftData()
         });
-        if (number === currentQuestion) button.attr('aria-current', 'step');
-        buttons.push(button);
-    });
 
-    const nav = $('#tampil_jawaban');
-    const focusedQuestion = nav.find(':focus').data('question');
-    nav.empty().append(buttons);
-    if (focusedQuestion) nav.find('[data-question="' + focusedQuestion + '"]').trigger('focus');
-    $('#exam-progress').text(answered + ' / ' + questionCount + ' terjawab');
-    $('#exam-progress-bar').attr({ max: Math.max(1, questionCount), value: answered });
-}
-
-function examStatus(style, message) {
-    $('#status_simpan').removeClass('bg-green bg-red bg-gray').addClass(style).text(message);
-}
-
-function persistAnswers() {
-    const data = $('#ujian').serialize();
-    const request = saveQueue.then(function () {
-        if (examClosed) return { selesai: true };
-        return $.ajax({ method: 'POST', url: base_url + 'ujian/simpan_satu', data, dataType: 'json' });
-    });
-    saveQueue = request.catch(function () {});
-    return request;
-}
-
-function scheduleSaveRetry() {
-    if (retrySave || examClosed) return;
-    retrySave = setTimeout(function () {
-        retrySave = null;
-        saveAnswer();
-    }, 5000);
-}
-
-async function saveAnswer() {
-    if (examClosed || finishing) return;
-    examStatus('bg-gray', 'Menyimpan…');
-    try {
-        const response = await persistAnswers();
-        if (finishing || examClosed) return;
-        if (response.status) {
-            clearTimeout(retrySave);
-            retrySave = null;
-            examStatus('bg-green', 'Jawaban tersimpan');
-        } else if (response.selesai) {
-            closeExam(response.msg);
-        } else {
-            examStatus('bg-red', response.msg || 'Gagal menyimpan');
+        try {
+            const response = await inFlight;
+            if (response.selesai) {
+                closeExam(response.msg);
+                return;
+            }
+            if (!response.status) throw new Error(response.msg);
+            for (const [id, change] of sent) {
+                if (pending.get(id) === change) pending.delete(id);
+            }
+            storePending();
+            failures = 0;
+            if (!finishing) {
+                setStatus(pending.size ? 'bg-gray' : 'bg-green', pending.size ? 'Perubahan belum tersimpan' : 'Jawaban tersimpan');
+            }
+        } catch (error) {
+            failures++;
+            if (!finishing && !needsNewSession(error)) setStatus('bg-red', 'Jawaban belum terkirim. Mencoba lagi…');
+        } finally {
+            inFlight = null;
+            if (pending.size) queueSave(failures ? retryDelay() : 0);
         }
-    } catch {
-        if (finishing || examClosed) return;
-        examStatus('bg-red', 'Koneksi terputus. Mencoba menyimpan lagi…');
-        scheduleSaveRetry();
     }
-}
 
-function closeExam(message) {
-    if (examClosed) return;
-    examClosed = true;
-    const redirect = () => window.location.assign(base_url + 'ujian/list');
-    if (message) Swal({ title: 'Ujian selesai', text: message, type: 'info', confirmButtonText: 'Kembali ke daftar ujian' }).then(redirect);
-    else redirect();
-}
+    function completing() {
+        return closed || finishing || timedOut;
+    }
 
-async function selesai(automatic = false) {
-    if (finishing || examClosed) return;
-    finishing = true;
-    const submit = $('.exam-finish');
-    submit.prop('disabled', true);
-    const examControls = document.querySelectorAll('.exam-question-body, .exam-actions, .exam-numbers');
-    examControls.forEach(control => { control.inert = true; });
-    examStatus('bg-gray', 'Mengirim jawaban…');
+    function lockControls(locked) {
+        finish.disabled = locked || needsReload;
+        for (const input of activeQuestion.querySelectorAll('input[type="radio"]')) input.disabled = locked;
+        for (const question of questions) question.button.disabled = locked;
+        previous.disabled = locked || current === 0;
+        next.disabled = locked || current === questions.length - 1;
+        flag.disabled = locked || !questions[current].id;
+    }
 
-    try {
-        const saved = await persistAnswers();
-        if (saved.selesai) {
-            closeExam(saved.msg);
-            return;
+    async function submitExam(automatic = false) {
+        if (closed || finishing || needsReload) return;
+        finishing = true;
+        clearTimeout(saveTimer);
+        saveTimer = null;
+        clearTimeout(submitTimer);
+        lockControls(true);
+        setStatus('bg-gray', 'Mengirim jawaban…');
+
+        try {
+            if (inFlight) await inFlight.catch(() => {});
+            if (closed) return;
+
+            const response = await postStudentData(workspace.dataset.submitUrl, {
+                id: workspace.dataset.attempt, tanda: workspace.dataset.proof, perubahan: draftData()
+            });
+            if (!response.status) throw new Error(response.msg);
+            closeExam(response.msg || (automatic ? 'Waktu habis. Ujian sudah dikumpulkan.' : ''));
+        } catch (error) {
+            failures++;
+            if (!needsNewSession(error)) {
+                setStatus('bg-red', 'Jawaban belum terkirim. Periksa koneksi lalu coba lagi.');
+                if (timedOut) submitTimer = setTimeout(() => submitExam(true), retryDelay());
+            }
+        } finally {
+            finishing = false;
+            if (!closed && !timedOut && !needsReload) {
+                lockControls(false);
+                if (pending.size) queueSave(retryDelay());
+            }
         }
-        if (!saved.status) throw new Error(saved.msg || 'Jawaban belum tersimpan.');
-
-        const result = await $.post(base_url + 'ujian/simpan_akhir', { id: id_tes }, null, 'json');
-        if (!result.status) throw new Error(result.msg || 'Jawaban belum terkirim.');
-        closeExam(automatic ? 'Waktu habis. Jawaban Anda sudah terkirim.' : '');
-    } catch {
-        examStatus('bg-red', 'Gagal mengirim. Periksa koneksi lalu coba lagi.');
-        if (automatic) setTimeout(() => selesai(true), 5000);
-    } finally {
-        finishing = false;
-        submit.prop('disabled', examClosed);
-        if (!examClosed && !automatic) examControls.forEach(control => { control.inert = false; });
     }
-}
 
-function waktuHabis() {
-    selesai(true);
-}
-
-function simpan_akhir() {
-    if (finishing || examClosed) return;
-    const progress = $('#exam-progress-bar')[0];
-    const remaining = progress.max - progress.value;
-    Swal({
-        title: 'Kumpulkan ujian?',
-        text: remaining > 0 ? remaining + ' soal belum dijawab.' : 'Setelah dikumpulkan, jawaban tidak bisa diubah.',
-        type: 'question',
-        showCancelButton: true,
-        cancelButtonText: 'Lanjut mengerjakan',
-        confirmButtonText: 'Kumpulkan'
-    }).then(result => {
-        if (result.value) selesai();
+    restorePending();
+    const buttons = document.createDocumentFragment();
+    questions.forEach((question, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.question = index;
+        button.textContent = question.id ? index + 1 : 'Esai';
+        question.button = button;
+        if (question.answer) answered++;
+        updateButton(question);
+        buttons.appendChild(button);
     });
-}
+    nav.appendChild(buttons);
+    updateProgress();
+    showQuestion(0);
+    if (pending.size) queueSave(0);
+
+    activeQuestion.addEventListener('change', event => {
+        if (completing() || event.target.name !== 'jawaban') return;
+        const question = questions[current];
+        if (!question.answer) answered++;
+        question.answer = event.target.value;
+        changeAnswer(question);
+    });
+    flag.addEventListener('click', () => {
+        if (completing() || !questions[current].id) return;
+        const question = questions[current];
+        question.flagged = !question.flagged;
+        flag.setAttribute('aria-pressed', String(question.flagged));
+        changeAnswer(question);
+    });
+    previous.addEventListener('click', () => showQuestion(current - 1, true));
+    next.addEventListener('click', () => showQuestion(current + 1, true));
+    nav.addEventListener('click', event => {
+        const button = event.target.closest('[data-question]');
+        if (button) showQuestion(Number(button.dataset.question), true);
+    });
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) saveAnswers();
+    });
+    window.addEventListener('online', () => {
+        if (timedOut) submitExam(true);
+        else saveAnswers();
+    });
+    reload.addEventListener('click', () => window.location.reload());
+    pantauAktivitasUjian(workspace, error => {
+        if (!closed) needsNewSession(error);
+    });
+    finish.addEventListener('click', () => {
+        if (completing() || needsReload) return;
+        const remaining = questionCount - answered;
+        const message = remaining
+            ? remaining + ' soal belum dijawab. Kumpulkan ujian?'
+            : 'Kumpulkan ujian? Setelah dikumpulkan, jawaban tidak bisa diubah.';
+        if (window.confirm(message)) submitExam();
+    });
+    runExamClock(document.querySelector('.sisawaktu'), () => {
+        timedOut = true;
+        submitExam(true);
+    });
+})();

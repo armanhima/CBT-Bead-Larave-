@@ -15,6 +15,8 @@ class UjianService
 {
     public const TOLERANSI_DETIK = 30;
 
+    public function __construct(protected PengawasanUjian $pengawasan) {}
+
     public function waktuHabis(HasilUjian $tes): bool
     {
         return time() > strtotime($tes->tgl_selesai) + self::TOLERANSI_DETIK;
@@ -93,7 +95,7 @@ class UjianService
      *
      * @return array{jml_benar: int, nilai: float, nilai_bobot: float}
      */
-    public function hitungNilai(HasilUjian|int $tesOrId): array
+    public function hitungNilai(HasilUjian|int $tesOrId, ?Collection $kunci = null): array
     {
         $tes = $tesOrId instanceof HasilUjian ? $tesOrId : HasilUjian::findOrFail($tesOrId);
         $pcJawaban = array_filter(explode(',', (string) $tes->list_jawaban), fn ($v) => $v !== '');
@@ -113,7 +115,7 @@ class UjianService
             $jawaban[$pcDt[0]] = $pcDt[1] ?? '';
         }
 
-        $kunci = Soal::select('id_soal', 'jawaban', 'bobot')
+        $kunci ??= Soal::select('id_soal', 'jawaban', 'bobot')
             ->whereIn('id_soal', array_keys($jawaban))
             ->get();
 
@@ -142,10 +144,92 @@ class UjianService
      */
     public function selesaikanUjian(int $idTes): array
     {
-        $update = $this->hitungNilai($idTes);
-        $update['status'] = 'N';
+        return DB::transaction(fn (): array => $this->tutupPercobaan(HasilUjian::lockForUpdate()->findOrFail($idTes)));
+    }
 
-        HasilUjian::where('id', $idTes)->update($update);
+    /**
+     * @param  array<int, array{jawaban?: string|null, ragu: string}>  $perubahan
+     * @return array{status: bool, id?: int, selesai?: bool, msg?: string, data?: array<string, mixed>}
+     */
+    public function rekamJawaban(int $tesId, int $mahasiswaId, array $perubahan, bool $kumpulkan, string $sesi, string $tanda): array
+    {
+        return DB::transaction(function () use ($tesId, $mahasiswaId, $perubahan, $kumpulkan, $sesi, $tanda): array {
+            $tes = HasilUjian::where('mahasiswa_id', $mahasiswaId)->lockForUpdate()->find($tesId);
+            if (! $tes) {
+                return ['status' => false, 'msg' => 'Data ujian tidak ditemukan'];
+            }
+
+            if (! $this->pengawasan->bolehMengakses($tes, $sesi) || ! $this->pengawasan->lembarMasihAktif('pg', $tes, $tanda)) {
+                return ['status' => false, 'sesi_ditolak' => true];
+            }
+
+            if ($tes->status !== 'Y') {
+                return ['status' => $kumpulkan, 'id' => $tes->id, 'selesai' => true];
+            }
+
+            if ($this->waktuHabis($tes)) {
+                $this->tutupPercobaan($tes);
+
+                return [
+                    'status' => $kumpulkan,
+                    'id' => $tes->id,
+                    'selesai' => true,
+                    'msg' => 'Waktu ujian sudah habis. Jawaban yang sudah tersimpan telah dinilai.',
+                ];
+            }
+
+            if ($perubahan !== []) {
+                $tes->list_jawaban = $this->gabungJawaban((string) $tes->list_jawaban, $perubahan);
+            }
+
+            $tes->sesi_ujian ??= $sesi;
+            $tes->aktivitas_terakhir = now();
+            if ($tes->isDirty('list_jawaban')) {
+                $tes->simpan_terakhir = now();
+            }
+
+            if ($kumpulkan) {
+                $tes->dikumpulkan_pada = now();
+
+                return ['status' => true, 'id' => $tes->id, 'data' => $this->tutupPercobaan($tes)];
+            }
+
+            $tes->save();
+
+            return ['status' => true];
+        });
+    }
+
+    /**
+     * @param  array<int, array{jawaban?: string|null, ragu: string}>  $perubahan
+     */
+    private function gabungJawaban(string $tersimpan, array $perubahan): string
+    {
+        $jawaban = explode(',', $tersimpan);
+        foreach ($jawaban as &$item) {
+            [$id, $opsi] = array_pad(explode(':', $item, 3), 2, '');
+            $baru = $perubahan[(int) $id] ?? null;
+            if ($baru !== null) {
+                $item = $id.':'.(($baru['jawaban'] ?? '') ?: $opsi).':'.$baru['ragu'];
+            }
+        }
+
+        return implode(',', $jawaban);
+    }
+
+    /** @return array{jml_benar: int, nilai: float, nilai_bobot: float, status: string} */
+    private function tutupPercobaan(HasilUjian $tes): array
+    {
+        if ($tes->status !== 'Y') {
+            return $tes->only(['jml_benar', 'nilai', 'nilai_bobot', 'status']);
+        }
+
+        $ids = array_filter(array_map(fn (string $item): int => (int) $item, explode(',', (string) $tes->list_jawaban)));
+        $kunci = Soal::whereIntegerInRaw('id_soal', $ids)->get(['id_soal', 'jawaban', 'bobot']);
+        $update = $this->hitungNilai($tes, $kunci);
+        $update['status'] = 'N';
+        $tes->kunci_penilaian = $kunci->pluck('jawaban', 'id_soal')->all();
+        $tes->fill($update)->save();
 
         return $update;
     }
@@ -180,7 +264,7 @@ class UjianService
     public function getSoalForExam(Ujian $ujian): Collection
     {
         $query = Soal::query()
-            ->select('id_soal', 'bab', 'soal', 'file', 'tipe_file', 'opsi_a', 'opsi_b', 'opsi_c', 'opsi_d', 'opsi_e', 'file_a', 'file_b', 'file_c', 'file_d', 'file_e', 'jawaban')
+            ->select('id_soal', 'bab')
             ->where('dosen_id', $ujian->dosen_id)
             ->where('matkul_id', $ujian->matkul_id);
 

@@ -9,7 +9,9 @@ use App\Models\HasilUjian;
 use App\Models\Soal;
 use App\Models\Ujian;
 use App\Services\DataTableService;
+use App\Services\PengawasanUjian;
 use App\Services\UjianService;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,6 +27,7 @@ class UjianController extends Controller
     public function __construct(
         protected DataTableService $dataTables,
         protected UjianService $ujianService,
+        protected PengawasanUjian $pengawasan,
     ) {}
 
     public function master(Request $request): View
@@ -173,12 +176,51 @@ class UjianController extends Controller
     public function list(Request $request): View
     {
         $user = $request->user();
+        $mhs = $this->getMahasiswa($user->username);
+        if ($mhs) {
+            $this->ujianService->finalisasiKedaluwarsa(['mahasiswa_id' => $mhs->id_mahasiswa]);
+        }
+
+        $search = $request->query('q');
+        $search = is_string($search) ? mb_substr(trim($search), 0, 100) : '';
+        $sortColumns = [
+            'nama' => 'a.nama_ujian',
+            'jadwal' => 'a.tgl_mulai',
+            'pelajaran' => 'b.nama_matkul',
+            'guru' => 'e.nama_dosen',
+            'jumlah' => 'a.jumlah_soal',
+        ];
+        $sort = $request->query('sort');
+        $sort = is_string($sort) && isset($sortColumns[$sort]) ? $sort : 'nama';
+        $direction = $request->query('arah') === 'desc' ? 'desc' : 'asc';
+        $perPage = $request->integer('per_halaman', 10);
+        $perPage = in_array($perPage, [10, 25, 50, 100], true) ? $perPage : 10;
+        $ujian = null;
+
+        if ($mhs) {
+            $query = $this->studentListQuery($mhs);
+            if ($search !== '') {
+                $query->where(function (Builder $query) use ($search): void {
+                    $query->whereLike('a.nama_ujian', '%'.$search.'%')
+                        ->orWhereLike('b.nama_matkul', '%'.$search.'%')
+                        ->orWhereLike('e.nama_dosen', '%'.$search.'%');
+                });
+            }
+            $ujian = $query->orderBy($sortColumns[$sort], $direction)
+                ->orderBy('a.id_ujian')
+                ->simplePaginate($perPage)
+                ->appends(['q' => $search, 'sort' => $sort, 'arah' => $direction, 'per_halaman' => $perPage]);
+        }
 
         return view('ujian.list', [
             'user' => $user,
             'judul' => 'Ujian',
-            'subjudul' => 'List Ujian',
-            'mhs' => $this->getMahasiswa($user->username),
+            'mhs' => $mhs,
+            'ujian' => $ujian,
+            'search' => $search,
+            'sort' => $sort,
+            'direction' => $direction,
+            'perPage' => $perPage,
         ]);
     }
 
@@ -191,31 +233,7 @@ class UjianController extends Controller
 
         $this->ujianService->finalisasiKedaluwarsa(['mahasiswa_id' => $mhs->id_mahasiswa]);
 
-        $mhsId = (int) $mhs->id_mahasiswa;
-        $sekarang = date('Y-m-d H:i:s');
-        $query = DB::table('m_ujian as a')
-            ->select(
-                'a.id_ujian',
-                'a.status_ujian',
-                'e.nama_dosen',
-                'd.nama_kelas',
-                'a.nama_ujian',
-                'b.nama_matkul',
-                'a.status_curang',
-                'a.jumlah_soal',
-                DB::raw("CONCAT(a.tgl_mulai, ' <br/> (', a.waktu, ' Menit)') as waktu"),
-                DB::raw("(SELECT COUNT(id) FROM h_ujian h WHERE h.mahasiswa_id = {$mhsId} AND h.ujian_id = a.id_ujian) AS ada"),
-                DB::raw("(SELECT status FROM h_ujian h WHERE h.mahasiswa_id = {$mhsId} AND h.ujian_id = a.id_ujian LIMIT 1) AS statusujian"),
-                DB::raw("(SELECT tgl_selesai FROM h_ujian h WHERE h.mahasiswa_id = {$mhsId} AND h.ujian_id = a.id_ujian LIMIT 1) AS cektanggal"),
-                // Dihitung di server: tidak bergantung jam perangkat siswa / format tanggal browser
-                DB::raw("(SELECT COUNT(id) FROM h_ujian h WHERE h.mahasiswa_id = {$mhsId} AND h.ujian_id = a.id_ujian AND h.status = 'Y' AND h.tgl_selesai > '{$sekarang}') AS bisa_lanjut")
-            )
-            ->join('matkul as b', 'a.matkul_id', '=', 'b.id_matkul')
-            ->join('kelas_dosen as c', 'a.dosen_id', '=', 'c.dosen_id')
-            ->join('kelas as d', 'c.kelas_id', '=', 'd.id_kelas')
-            ->join('dosen as e', 'e.id_dosen', '=', 'c.dosen_id')
-            ->where('d.id_kelas', $mhs->kelas_id)
-            ->where('a.status_ujian', '1');
+        $query = $this->studentListQuery($mhs);
 
         return $this->dataTables->make($request, $query, [
             'id_ujian' => 'a.id_ujian',
@@ -226,6 +244,40 @@ class UjianController extends Controller
             'jumlah_soal' => 'a.jumlah_soal',
             'waktu' => 'a.tgl_mulai',
         ]);
+    }
+
+    private function studentListQuery(object $mhs): Builder
+    {
+        $mhsId = (int) $mhs->id_mahasiswa;
+        $sekarang = date('Y-m-d H:i:s');
+
+        return DB::table('m_ujian as a')
+            ->select(
+                'a.id_ujian',
+                'a.status_ujian',
+                'e.nama_dosen',
+                'd.nama_kelas',
+                'a.nama_ujian',
+                'a.tgl_mulai as mulai',
+                'a.waktu as durasi',
+                'b.nama_matkul',
+                'a.status_curang',
+                'a.jumlah_soal',
+                DB::raw("CONCAT(a.tgl_mulai, ' <br/> (', a.waktu, ' Menit)') as waktu"),
+                DB::raw('CASE WHEN h.id IS NULL THEN 0 ELSE 1 END AS ada'),
+                'h.status as statusujian',
+                'h.tgl_selesai as cektanggal',
+            )
+            ->selectRaw("CASE WHEN h.status = 'Y' AND h.tgl_selesai > ? THEN 1 ELSE 0 END AS bisa_lanjut", [$sekarang])
+            ->leftJoin('h_ujian as h', function ($join) use ($mhsId): void {
+                $join->on('h.ujian_id', '=', 'a.id_ujian')->where('h.mahasiswa_id', $mhsId);
+            })
+            ->join('matkul as b', 'a.matkul_id', '=', 'b.id_matkul')
+            ->join('kelas_dosen as c', 'a.dosen_id', '=', 'c.dosen_id')
+            ->join('kelas as d', 'c.kelas_id', '=', 'd.id_kelas')
+            ->join('dosen as e', 'e.id_dosen', '=', 'c.dosen_id')
+            ->where('d.id_kelas', $mhs->kelas_id)
+            ->where('a.status_ujian', '1');
     }
 
     public function token(Request $request, int $id): View
@@ -297,16 +349,12 @@ class UjianController extends Controller
         $mhs = $request->attributes->get('current_mahasiswa');
         /** @var HasilUjian|null $hasil */
         $hasil = $request->attributes->get('current_hasil_ujian');
-        $key = (string) $request->query('key', '');
-
+        $mulaiBaru = $hasil === null;
+        $sesi = $this->pengawasan->sidikSesi($request);
         if (! $hasil) {
             $soal = $this->ujianService->getSoalForExam($ujian);
             $listIdSoal = $soal->pluck('id_soal')->implode(',');
             $listJwSoal = $soal->map(fn ($d) => $d->id_soal.'::N')->implode(',');
-
-            $request->session()->forget("exam_token_verified_{$ujian->id_ujian}");
-            // Pemuatan berikutnya adalah pembukaan pertama, bukan buka ulang
-            $request->session()->flash("exam_baru_mulai_{$ujian->id_ujian}", true);
 
             $this->ujianService->buatHasilUjian([
                 'ujian_id' => $ujian->id_ujian,
@@ -319,13 +367,28 @@ class UjianController extends Controller
                 'tgl_mulai' => date('Y-m-d H:i:s'),
                 'tgl_selesai' => date('Y-m-d H:i:s', strtotime("+{$ujian->waktu} minute")),
                 'status' => 'Y',
+                'sesi_ujian' => $sesi,
+                'aktivitas_terakhir' => now(),
             ]);
 
-            return redirect()->route('ujian.sheet', ['key' => $key]);
+            $hasil = HasilUjian::where('ujian_id', $ujian->id_ujian)
+                ->where('mahasiswa_id', $mhs->id_mahasiswa)
+                ->first();
+            if (! $hasil) {
+                return redirect()->route('ujian.token', $ujian->id_ujian);
+            }
+
+            $request->session()->forget("exam_token_verified_{$ujian->id_ujian}");
+            if ($hasil->status !== 'Y') {
+                return redirect()->route('ujian.list');
+            }
         }
 
-        // Anti curang: siswa tetap boleh melanjutkan, tetapi setiap buka ulang lembar soal dicatat
-        if ((string) $ujian->status_curang === '1' && ! $request->session()->has("exam_baru_mulai_{$ujian->id_ujian}")) {
+        if (! $this->pengawasan->ikatSaatMembuka($hasil, $sesi)) {
+            return redirect()->route('sesi_ujian.pulihkan', ['jenis' => 'pg', 'id' => $hasil->id]);
+        }
+
+        if (! $mulaiBaru && (string) $ujian->status_curang === '1') {
             $hasil->increment('jml_buka_ulang');
         }
 
@@ -343,59 +406,10 @@ class UjianController extends Controller
         }
 
         $soalMap = Soal::whereIn('id_soal', $soalIds)->get()->keyBy('id_soal');
-        $arrOpsi = ['a', 'b', 'c', 'd', 'e'];
-        $jmlOpsi = (int) config('cbt.jml_opsi', 5);
-
-        $html = '';
-        $html2 = '';
-        $no = 1;
-
-        foreach ($soalIds as $sId) {
-            $s = $soalMap->get($sId);
-            if (! $s) {
-                continue;
-            }
-            $path = 'uploads/bank_soal/';
-            $vrg = ($arrJawab[$s->id_soal]['r'] ?? '') === '' ? 'N' : $arrJawab[$s->id_soal]['r'];
-            $html .= '<input type="hidden" name="id_soal_'.$no.'" value="'.$s->id_soal.'">';
-            $html .= '<input type="hidden" name="rg_'.$no.'" id="rg_'.$no.'" value="'.e($vrg).'">';
-            $html .= '<div class="step oegh" id="widget_'.$no.'">';
-            $html .= '<div class="text-center"><div class="w-25">'.tampil_media($path.$s->file).'</div></div>'.$s->soal.'<div class="funkyradio">';
-
-            for ($j = 0; $j < $jmlOpsi; $j++) {
-                $opsi = 'opsi_'.$arrOpsi[$j];
-                $file = 'file_'.$arrOpsi[$j];
-                $checked = ($arrJawab[$s->id_soal]['j'] ?? '') === strtoupper($arrOpsi[$j]) ? 'checked' : '';
-                $pilihanOpsi = ! empty($s->{$opsi}) ? $s->{$opsi} : '';
-                $tampilMediaOpsi = ! empty($s->{$file}) ? tampil_media($path.$s->{$file}) : '';
-
-                $html .= '<div class="funkyradio-success" onclick="return simpan_sementara();">
-                    <input type="radio" id="opsi_'.strtolower($arrOpsi[$j]).'_'.$s->id_soal.'" name="opsi_'.$no.'" value="'.strtoupper($arrOpsi[$j]).'" '.$checked.'>
-                    <label for="opsi_'.strtolower($arrOpsi[$j]).'_'.$s->id_soal.'">
-                        <div class="huruf_opsi">'.$arrOpsi[$j].'</div>
-                        <p>'.$pilihanOpsi.'</p>
-                        <div class="w-25">'.$tampilMediaOpsi.'</div>
-                    </label>
-                </div>';
-            }
-
-            $html .= '</div></div>';
-            $no++;
-        }
-
-        if ((string) $ujian->status_essay === '1') {
-            $soalEssay = $this->ujianService->getSoalEssayForExam($ujian);
-            if ($soalEssay->isNotEmpty()) {
-                $path = 'uploads/soalessay/';
-                $html2 .= '<div class="step hallo" id="widget_'.$no.'">';
-                $numb = 1;
-                foreach ($soalEssay as $se) {
-                    $html2 .= '<div class="text-center"><div class="w-25">'.tampil_media($path.$se->file_essay).'</div></div>'.$numb.'. '.$se->essay_soal.'<br><br>';
-                    $numb++;
-                }
-                $html2 .= '</div></div>';
-            }
-        }
+        $pertanyaan = collect($soalIds)->map(fn (int $id) => $soalMap->get($id))->filter();
+        $esai = (string) $ujian->status_essay === '1'
+            ? $this->ujianService->getSoalEssayForExam($ujian)
+            : collect();
 
         return view('ujian.sheet', [
             'user' => $request->user(),
@@ -404,9 +418,13 @@ class UjianController extends Controller
             'subjudul' => 'Lembar Ujian',
             'soal' => $hasil,
             'nama_ujian' => $ujian->nama_ujian,
-            'no' => $no,
-            'html' => $html,
-            'html2' => $html2,
+            'pertanyaan' => $pertanyaan,
+            'arrJawab' => $arrJawab,
+            'esai' => $esai,
+            'opsi' => array_slice(['a', 'b', 'c', 'd', 'e'], 0, (int) config('cbt.jml_opsi', 5)),
+            'draftKey' => hash_hmac('sha256', $hasil->id.':'.$hasil->tgl_mulai.($hasil->versi_sesi ? ':'.$hasil->versi_sesi : ''), (string) config('app.key')),
+            'tandaLembar' => $this->pengawasan->tandaLembar('pg', $hasil),
+            'telemetri' => (string) $ujian->status_curang === '1',
             'id_tes' => Crypt::encryptString((string) $hasil->id),
             'sisa_detik' => max(0, strtotime($hasil->tgl_selesai) - time()),
         ]);
@@ -414,71 +432,61 @@ class UjianController extends Controller
 
     public function simpanSatu(Request $request): JsonResponse
     {
-        /** @var HasilUjian $tes */
-        $tes = $request->attributes->get('current_tes');
-
-        if ($tes->status !== 'Y' || $this->ujianService->waktuHabis($tes)) {
-            if ($tes->status === 'Y') {
-                $this->ujianService->selesaikanUjian((int) $tes->id);
-            }
-
-            return response()->json([
-                'status' => false,
-                'selesai' => true,
-                'msg' => 'Waktu ujian sudah habis. Jawaban yang sudah tersimpan sebelumnya telah dinilai.',
-            ]);
-        }
-
-        $input = $request->all();
-        $jmlSoal = (int) ($input['jml_soal'] ?? 0);
-
-        $jawabanBaru = [];
-        for ($i = 1; $i < $jmlSoal; $i++) {
-            if (! isset($input['id_soal_'.$i])) {
-                continue;
-            }
-            $jwb = isset($input['opsi_'.$i]) ? strtoupper((string) $input['opsi_'.$i]) : '';
-            $rg = isset($input['rg_'.$i]) && $input['rg_'.$i] === 'Y' ? 'Y' : 'N';
-            $jawabanBaru[(string) $input['id_soal_'.$i]] = [
-                in_array($jwb, ['A', 'B', 'C', 'D', 'E'], true) ? $jwb : '',
-                $rg,
-            ];
-        }
-
-        $listJawaban = [];
-        foreach (explode(',', (string) $tes->list_jawaban) as $item) {
-            $pc = explode(':', $item);
-            $idSoal = $pc[0];
-            $jawabanLama = $pc[1] ?? '';
-            [$jwb, $rg] = $jawabanBaru[$idSoal] ?? [$jawabanLama, $pc[2] ?? 'N'];
-
-            if ($jwb === '') {
-                $jwb = $jawabanLama;
-            }
-            $listJawaban[] = $idSoal.':'.$jwb.':'.$rg;
-        }
-
-        $tes->update(['list_jawaban' => implode(',', $listJawaban)]);
-
-        return response()->json(['status' => true]);
+        return $this->rekamJawaban($request, false);
     }
 
     public function simpanAkhir(Request $request): JsonResponse
     {
-        /** @var HasilUjian $tes */
-        $tes = $request->attributes->get('current_tes');
+        return $this->rekamJawaban($request, true);
+    }
 
-        if ($tes->status !== 'Y') {
-            return response()->json(['status' => true, 'id' => $tes->id]);
+    private function rekamJawaban(Request $request, bool $kumpulkan): JsonResponse
+    {
+        $validated = $request->validate([
+            'tanda' => ['sometimes', 'string', 'size:64'],
+            'perubahan' => ['sometimes', 'array'],
+            'perubahan.*' => ['required', 'array:jawaban,ragu'],
+            'perubahan.*.jawaban' => ['present', 'nullable', 'in:A,B,C,D,E'],
+            'perubahan.*.ragu' => ['required', 'in:Y,N'],
+        ]);
+
+        $perubahan = $validated['perubahan'] ?? ($kumpulkan ? [] : $this->jawabanDariFormLama($request));
+        $perubahan = array_filter($perubahan, fn ($id) => is_int($id) && $id > 0, ARRAY_FILTER_USE_KEY);
+
+        $hasil = $this->ujianService->rekamJawaban(
+            $request->attributes->getInt('current_tes_id'),
+            $request->attributes->getInt('current_mahasiswa_id'),
+            $perubahan,
+            $kumpulkan,
+            $this->pengawasan->sidikSesi($request),
+            $validated['tanda'] ?? '',
+        );
+
+        return response()->json($hasil, isset($hasil['sesi_ditolak']) ? 409 : 200);
+    }
+
+    /** @return array<int, array{jawaban: string, ragu: string}> */
+    private function jawabanDariFormLama(Request $request): array
+    {
+        $jawaban = [];
+        $jumlahSoal = (int) $request->input('jml_soal', 0);
+        foreach ($request->all() as $field => $id) {
+            if (! preg_match('/^id_soal_([1-9]\\d*)$/D', (string) $field, $match) || (int) $match[1] >= $jumlahSoal) {
+                continue;
+            }
+            if (filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+                continue;
+            }
+
+            $opsi = $request->input('opsi_'.$match[1]);
+            $opsi = is_string($opsi) ? strtoupper($opsi) : '';
+            $jawaban[(int) $id] = [
+                'jawaban' => in_array($opsi, ['A', 'B', 'C', 'D', 'E'], true) ? $opsi : '',
+                'ragu' => $request->input('rg_'.$match[1]) === 'Y' ? 'Y' : 'N',
+            ];
         }
 
-        $dUpdate = $this->ujianService->selesaikanUjian((int) $tes->id);
-
-        return response()->json([
-            'status' => true,
-            'data' => $dUpdate,
-            'id' => $tes->id,
-        ]);
+        return $jawaban;
     }
 
     public function akumulasikan(Request $request): JsonResponse

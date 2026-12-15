@@ -24,6 +24,7 @@
             $sections['Ujian'][] = ['ujian.*', 'ujian.master', 'clipboard-list', 'Ujian pilihan ganda'];
             $sections['Ujian'][] = ['ujianessay.*', 'ujianessay.master', 'file-pen-line', 'Ujian esai'];
         }
+        $sections['Ujian'][] = ['pengawasan.*', 'pengawasan.index', 'clipboard-check', 'Panel pengawas'];
         $sections['Ujian'][] = ['hasilujian.*', 'hasilujian.index', 'chart-no-axes-column', 'Hasil ujian'];
     }
 

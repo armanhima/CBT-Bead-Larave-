@@ -125,23 +125,24 @@
                 <div class="card-body pb-0">
                     <div class="form-group">
                         <label for="old">Password Lama</label>
-                        <input type="password" placeholder="Password Lama" name="old" class="form-control">
+                        <input type="password" placeholder="Password Lama" name="old" id="old" autocomplete="current-password" class="form-control">
                         <small class="help-block"></small>
                     </div>
                     <div class="form-group">
                         <label for="new">Password Baru</label>
-                        <input type="password" placeholder="Password Baru" name="new" class="form-control">
+                        <input type="password" placeholder="Password Baru" name="new" id="new" autocomplete="new-password" class="form-control">
                         <small class="help-block"></small>
                     </div>
                     <div class="form-group">
                         <label for="new_confirm">Konfirmasi Password</label>
-                        <input type="password" placeholder="Konfirmasi Password Baru" name="new_confirm" class="form-control">
+                        <input type="password" placeholder="Konfirmasi Password Baru" name="new_confirm" id="new_confirm" autocomplete="new-password" class="form-control">
                         <small class="help-block"></small>
                     </div>
                 </div>
+                <p class="callout" id="password-feedback" role="status" hidden></p>
                 <div class="card-footer">
                     <button type="reset" class="btn btn-default">
-                        <i class="fa fa-rotate-left"></i> Reset
+                        Reset
                     </button>
                     <button type="submit" id="btn-pass" class="btn btn-warning">Ganti Password</button>
                 </div>
@@ -153,6 +154,10 @@
 @endsection
 
 @push('scripts')
+@if (! $user->isAdmin() && ! $user->isDosen() && ! $user->isSpp())
+<script src="{{ asset('assets/dist/js/app/student-http.js') }}"></script>
+<script src="{{ asset('assets/dist/js/app/users/student-profile.js') }}"></script>
+@else
 <script src="{{ asset('assets/dist/js/app/users/edit.js') }}"></script>
 @if ($user->id === $users->id)
 <script type="text/javascript">
@@ -171,5 +176,6 @@ $(document).ready(function(){
     });
 });
 </script>
+@endif
 @endif
 @endpush

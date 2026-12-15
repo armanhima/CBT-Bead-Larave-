@@ -14,7 +14,7 @@
     @foreach (['new' => 'Kata sandi baru', 'new_confirm' => 'Konfirmasi kata sandi'] as $field => $label)
         <div class="form-group">
             <label for="{{ $field }}">{{ $label }}</label>
-            <div class="auth-input">
+            <div class="auth-input auth-input-password">
                 <i data-lucide="lock-keyhole" aria-hidden="true"></i>
                 <input type="password" name="{{ $field }}" id="{{ $field }}" class="form-control" autocomplete="new-password" minlength="{{ $min_password_length ?? 8 }}" @error($field) aria-invalid="true" aria-describedby="{{ $field }}-error" @enderror required>
                 <button type="button" class="password-toggle" data-password-toggle="{{ $field }}" aria-label="Tampilkan {{ mb_strtolower($label) }}" aria-pressed="false">

@@ -1,10 +1,3 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <title>{{ $judul ?? 'Dashboard' }} | {{ config('app.name') }}</title>
-    @include('layouts.partials.head', ['management' => true])
-</head>
-<body class="workspace-page">
 @php
     $layoutUser = auth()->user();
     $isDashboard = request()->routeIs('dashboard');
@@ -14,7 +7,15 @@
         $layoutUser->isSpp() => 'Petugas SPP',
         default => 'Siswa',
     };
+    $management = $role !== 'Siswa';
 @endphp
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <title>{{ $judul ?? 'Dashboard' }} | {{ config('app.name') }}</title>
+    @include('layouts.partials.head', ['management' => $management])
+</head>
+<body @class(['workspace-page', 'student-exam-list' => request()->routeIs('ujian.list', 'ujianessay.list')])>
 <a class="skip-link" href="#main-content">Langsung ke konten</a>
 <div class="workspace-shell">
     <button type="button" class="nav-scrim" data-nav-close tabindex="-1" aria-label="Tutup navigasi" hidden></button>
@@ -41,7 +42,9 @@
     </div>
 </div>
 
-@include('layouts.partials.management-scripts')
+@if ($management && !request()->routeIs('pengawasan.*', 'hasilujian.analisis'))
+    @include('layouts.partials.management-scripts')
+@endif
 @stack('scripts')
 </body>
 </html>

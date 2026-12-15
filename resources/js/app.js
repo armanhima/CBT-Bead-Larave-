@@ -1,4 +1,3 @@
-import Modal from 'bootstrap/js/dist/modal';
 import {
     ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, CalendarDays, ChartNoAxesColumn,
     ChevronDown, ChevronRight, CircleUserRound, ClipboardCheck, ClipboardList, Clock3,
@@ -18,14 +17,19 @@ createIcons({
     attrs: { 'aria-hidden': 'true' },
 });
 
-document.querySelectorAll('.modal').forEach((element, index) => {
-    const title = element.querySelector('.modal-title');
-    if (title) {
-        title.id ||= 'dialog-title-' + index;
-        element.setAttribute('aria-labelledby', title.id);
-    }
-    Modal.getOrCreateInstance(element);
-});
+const dialogs = document.querySelectorAll('.modal');
+if (dialogs.length) {
+    import('bootstrap/js/dist/modal').then(({ default: Modal }) => {
+        dialogs.forEach((element, index) => {
+            const title = element.querySelector('.modal-title');
+            if (title) {
+                title.id ||= 'dialog-title-' + index;
+                element.setAttribute('aria-labelledby', title.id);
+            }
+            Modal.getOrCreateInstance(element);
+        });
+    });
+}
 
 const navTrigger = document.querySelector('[data-nav-open]');
 const sidebar = document.querySelector('#workspace-sidebar');
@@ -105,7 +109,7 @@ const jakartaTime = new Intl.DateTimeFormat('id-ID', {
 const clocks = document.querySelectorAll('.live-clock');
 if (clocks.length) {
     const tick = () => clocks.forEach(clock => {
-        clock.textContent = jakartaTime.format(new Date()).replaceAll('.', ':');
+        clock.textContent = jakartaTime.format(new Date()).replace(/\./g, ':');
     });
     tick();
     setInterval(tick, 1000);

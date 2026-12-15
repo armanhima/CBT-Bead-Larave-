@@ -11,6 +11,7 @@ use App\Http\Controllers\KelasController;
 use App\Http\Controllers\KelasDosenController;
 use App\Http\Controllers\MahasiswaController;
 use App\Http\Controllers\MatkulController;
+use App\Http\Controllers\PengawasanUjianController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SoalController;
 use App\Http\Controllers\SoalEssayController;
@@ -209,6 +210,13 @@ Route::middleware(['auth', 'active.user'])->group(function () {
 
         Route::post('/ujian/akumulasikan', [UjianController::class, 'akumulasikan'])->name('ujian.akumulasikan');
 
+        Route::prefix('pengawasan')->name('pengawasan.')->group(function () {
+            Route::get('/', [PengawasanUjianController::class, 'index'])->name('index');
+            Route::get('/{jenis}/{id}', [PengawasanUjianController::class, 'detail'])->whereIn('jenis', ['pg', 'esai'])->whereNumber('id')->name('detail');
+            Route::post('/{jenis}/{id}/peserta/{attempt}/kode', [PengawasanUjianController::class, 'terbitkan'])
+                ->whereIn('jenis', ['pg', 'esai'])->whereNumber(['id', 'attempt'])->name('terbitkan');
+        });
+
         // Hasil Ujian (Admin & Dosen)
         Route::prefix('hasilujian')->name('hasilujian.')->group(function () {
             Route::get('/', [HasilUjianController::class, 'index'])->name('index');
@@ -217,6 +225,8 @@ Route::middleware(['auth', 'active.user'])->group(function () {
             Route::post('/NilaiMhs/{id}', [HasilUjianController::class, 'nilaiMhs'])->name('nilai_mhs');
             Route::get('/cetak_detail/{id}', [HasilUjianController::class, 'cetakDetail'])->name('cetak_detail');
             Route::get('/cetakexcel/{id}', [HasilUjianController::class, 'cetakExcel'])->name('cetak_excel');
+            Route::get('/analisis/{id}', [HasilUjianController::class, 'analisis'])->name('analisis');
+            Route::get('/export/{id}', [HasilUjianController::class, 'export'])->name('export');
             Route::post('/resetujian', [HasilUjianController::class, 'resetUjian'])->name('reset');
             Route::get('/cektidakikut', [HasilUjianController::class, 'cekTidakIkut'])->name('tidak_ikut');
         });
@@ -250,6 +260,15 @@ Route::middleware(['auth', 'active.user'])->group(function () {
 
     // Ujian & Ujian Essay (Mahasiswa)
     Route::middleware('role:mahasiswa')->group(function () {
+        Route::prefix('sesi-ujian')->name('sesi_ujian.')->group(function () {
+            Route::get('/{jenis}/{id}/pulihkan', [PengawasanUjianController::class, 'formulir'])
+                ->whereIn('jenis', ['pg', 'esai'])->whereNumber('id')->name('pulihkan');
+            Route::post('/{jenis}/{id}/pulihkan', [PengawasanUjianController::class, 'pulihkan'])
+                ->whereIn('jenis', ['pg', 'esai'])->whereNumber('id')->middleware('throttle:8,1,pemulihan-ujian')->name('pakai_kode');
+            Route::post('/{jenis}/aktivitas', [PengawasanUjianController::class, 'aktivitas'])
+                ->whereIn('jenis', ['pg', 'esai'])->middleware('throttle:15,1,aktivitas-ujian')->name('aktivitas');
+        });
+
         Route::prefix('ujian')->name('ujian.')->group(function () {
             Route::get('/list', [UjianController::class, 'list'])->name('list');
             Route::post('/list_json', [UjianController::class, 'listJson'])->name('list_json');

@@ -80,12 +80,11 @@
                     <div class="form-group">
                         <label for="status_curang">Fitur Anti Curang</label>
                         <select name="status_curang" class="form-control">
-                            <option value="" disabled selected>--- Status Anti Curang ---</option>
-                            <option value="0">NonAktif</option>
-                            <option value="1">Aktif</option>
+                            <option value="1" selected>Aktif</option>
+                            <option value="0">Nonaktif</option>
                         </select>
                         <small class="help-block"></small>
-                        <p class="text-muted" style="margin:4px 0 0"><small>Aktif: siswa yang keluar (koneksi putus, browser tertutup) tetap bisa melanjutkan, tetapi setiap buka ulang lembar soal dicatat dan tampil di Hasil Ujian.</small></p>
+                        <p class="text-muted" style="margin:4px 0 0"><small>Saat aktif, keluar dari tampilan dicatat di Panel Pengawas dan buka ulang dicatat di Hasil Ujian. Pengawas meninjau kejadian tanpa potongan nilai otomatis.</small></p>
                     </div>
                     <div class="form-group">
                         <label for="status_ujian">Status Ujian</label>

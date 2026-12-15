@@ -1,52 +1,50 @@
-$(function () {
-    const form = $('#login');
-    const message = $('#infoMessage');
-    const submit = $('#submit');
-    const submitText = submit.find('[data-submit-text]');
+(function () {
+    const form = document.querySelector('#login');
+    const message = document.querySelector('#infoMessage');
+    const submit = document.querySelector('#submit');
+    const submitText = submit.querySelector('[data-submit-text]');
 
     function setError(input, error) {
-        input.closest('.form-group').toggleClass('has-error', Boolean(error));
-        input.attr('aria-invalid', error ? 'true' : 'false');
-        $('#' + input.attr('aria-describedby')).text(error);
+        input.closest('.form-group').classList.toggle('has-error', Boolean(error));
+        input.setAttribute('aria-invalid', String(Boolean(error)));
+        document.getElementById(input.getAttribute('aria-describedby')).textContent = error;
     }
 
     function setMessage(variant, text) {
-        message.attr('class', 'auth-message callout callout-' + variant).text(text);
+        message.className = 'auth-message callout callout-' + variant;
+        message.textContent = text;
     }
 
-    form.on('input', 'input[aria-describedby]', function () {
-        setError($(this), '');
+    form.addEventListener('input', function (event) {
+        if (event.target.hasAttribute('aria-describedby')) setError(event.target, '');
     });
 
-    form.on('submit', function (event) {
+    form.addEventListener('submit', async function (event) {
         event.preventDefault();
-        if (submit.prop('disabled')) return;
+        if (submit.disabled) return;
+        message.className = 'auth-message';
+        message.textContent = '';
+        submit.disabled = true;
+        submitText.textContent = 'Memeriksa…';
 
-        message.attr('class', 'auth-message').empty();
-        submit.prop('disabled', true);
-        submitText.text('Memeriksa…');
-
-        $.ajax({
-            url: form.attr('action'),
-            method: 'POST',
-            data: form.serialize(),
-            dataType: 'json'
-        }).done(function (data) {
+        try {
+            const data = await postStudentData(form.action, new FormData(form));
             if (data.status) {
-                window.location.assign(base_url + data.url);
+                window.location.assign(form.dataset.dashboard);
                 return;
             }
+
             ['identity', 'password'].forEach(function (field) {
-                setError($('#' + field), data.invalid?.[field] || '');
+                setError(form.elements[field], (data.invalid && data.invalid[field]) || '');
             });
             if (data.failed) setMessage('danger', data.failed);
-            form.find('[aria-invalid="true"]').first().trigger('focus');
-        }).fail(function () {
+            const invalid = form.querySelector('[aria-invalid="true"]');
+            if (invalid) invalid.focus();
+        } catch {
             setMessage('danger', 'Gagal masuk. Periksa koneksi lalu coba lagi.');
-        }).always(function (data) {
-            if (data?.status === true) return;
-            submit.prop('disabled', false);
-            submitText.text('Masuk');
-        });
+        }
+
+        submit.disabled = false;
+        submitText.textContent = 'Masuk';
     });
-});
+})();

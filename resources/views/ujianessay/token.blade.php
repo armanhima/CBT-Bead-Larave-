@@ -17,5 +17,5 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('assets/dist/js/app/ujian/token.js') }}"></script>
+<script src="{{ asset('assets/dist/js/app/ujian/token.js') }}?v={{ filemtime(public_path('assets/dist/js/app/ujian/token.js')) }}"></script>
 @endpush

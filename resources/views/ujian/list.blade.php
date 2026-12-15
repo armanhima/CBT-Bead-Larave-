@@ -3,9 +3,8 @@
 @section('page-title', 'Ujian pilihan ganda')
 
 @section('content')
-    @include('layouts.partials.student-exams', ['examType' => 'ujian'])
+    @include('layouts.partials.student-exams', [
+        'examType' => 'ujian', 'idColumn' => 'id_ujian',
+        'nameColumn' => 'nama_ujian', 'questionColumn' => 'jumlah_soal',
+    ])
 @endsection
-
-@push('scripts')
-<script src="{{ asset('assets/dist/js/app/ujian/list.js') }}"></script>
-@endpush

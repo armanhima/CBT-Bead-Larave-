@@ -13,14 +13,14 @@
             <div class="col-sm-12 mb-4">
                 <a href="{{ route('hasilujian.index') }}" class="btn btn-sm btn-default"><i class="fa fa-arrow-left"></i> Kembali</a>
                 <button type="button" onclick="reload_ajax()" class="btn btn-sm bg-purple"><i class="fa fa-refresh"></i> Muat ulang</button>
-                <div class="pull-right">
-                    <a target="_blank" href="{{ route('hasilujian.cetak_detail', $ujian->id_ujian) }}" class="btn bg-maroon btn-sm">
-                        <i class="fa fa-print"></i> PDF
-                    </a>
-                    <a target="_blank" href="{{ route('hasilujian.cetak_excel', $ujian->id_ujian) }}" class="btn bg-blue btn-sm">
-                        <i class="fa fa-print"></i> EXCEL
-                    </a>
+                <div class="mt-3 flex flex-wrap gap-2">
+                    <a href="{{ route('pengawasan.detail', ['pg', $ujian->id_ujian]) }}" class="btn btn-default btn-sm">Panel pengawas</a>
+                    <a href="{{ route('hasilujian.analisis', $ujian->id_ujian) }}" class="btn btn-default btn-sm">Analisis butir soal</a>
+                    <a target="_blank" rel="noopener" href="{{ route('hasilujian.cetak_detail', $ujian->id_ujian) }}" class="btn btn-default btn-sm">Ringkasan (PDF)</a>
+                    <a href="{{ route('hasilujian.export', [$ujian->id_ujian, 'mode' => 'summary']) }}" class="btn btn-default btn-sm">Ringkasan (XLSX)</a>
+                    <a href="{{ route('hasilujian.export', [$ujian->id_ujian, 'mode' => 'detail']) }}" class="btn btn-primary btn-sm">Detail jawaban (CSV)</a>
                 </div>
+                <p class="m-0 mt-2 text-sm text-muted">Detail jawaban berisi pilihan per soal dari peserta yang sudah selesai.</p>
             </div>
             <div class="col-sm-6">
                 <table class="table w-100">

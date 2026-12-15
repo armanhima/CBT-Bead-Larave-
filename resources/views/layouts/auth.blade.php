@@ -7,7 +7,10 @@
 <body class="auth-page">
     <main class="auth-layout">
         <div class="auth-cover">
-            <img src="{{ asset('assets/back/ruang-komputer.webp') }}" alt="" width="1122" height="1402" fetchpriority="high">
+            <picture>
+                <source media="(min-width: 761px)" srcset="{{ asset('assets/back/ruang-komputer.webp') }}">
+                <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" width="1122" height="1402" fetchpriority="high">
+            </picture>
             <div class="auth-cover-copy" aria-hidden="true">
                 <span class="auth-cover-line"></span>
                 <p>BeAD CBT</p>

@@ -1,0 +1,28 @@
+@import './base.css';
+@import './controls.css';
+@import './screens.css';
+
+:root {
+    --type-sans: system-ui, -apple-system, sans-serif;
+    --type-display: var(--type-sans);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+h1, h2, h3, p, dl, dd, ul, ol { margin: 0; }
+ul, ol { padding: 0; }
+h2, h3 { font-size: 1rem; }
+a { text-decoration: none; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; }
+img, svg { vertical-align: middle; }
+.btn:hover:not(:disabled) { border-color: var(--ring); }
+.text-center { text-align: center; }
+.text-muted { color: var(--muted-foreground); }
+.whitespace-nowrap { white-space: nowrap; }
+.justify-center { justify-content: center; }
+.mb-4 { margin-bottom: 1rem; }
+.pb-0 { padding-bottom: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+@media (max-width: 760px) {
+    .auth-input .form-control, .token-body .form-control, .student-exams input { font-size: 1rem; }
+}
